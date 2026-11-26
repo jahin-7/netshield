@@ -49,6 +49,9 @@ func TestCompile(t *testing.T) {
 		`oifname "nsl-gw-wan" ip saddr 10.99.1.0/24 masquerade`,
 		"policy drop",
 		"table ip6 netshield6",
+		"set dns_bypass",
+		`udp dport 53 ip daddr != 10.99.1.1 add @dns_bypass { ip saddr counter }`,
+		`tcp dport { 53, 853 } ip daddr != 10.99.1.1 add @dns_bypass`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("ruleset missing %q:\n%s", want, out)
@@ -187,5 +190,22 @@ func TestHealth(t *testing.T) {
 	m2 := newManager(t, fake, "0")
 	if err := m2.Health(context.Background(), testConfig()); err == nil {
 		t.Fatal("health must fail when forwarding is off")
+	}
+}
+
+func TestParseBypass(t *testing.T) {
+	in := `{"nftables":[{"metainfo":{}},{"set":{"name":"dns_bypass","elem":[
+ {"elem":{"val":"10.99.1.12","expires":3599,"counter":{"packets":4,"bytes":147}}},
+ {"elem":{"val":"10.99.1.13","counter":{"packets":1,"bytes":60}}}]}}]}`
+	got, err := ParseBypass([]byte(in))
+	if err != nil || len(got) != 2 || got[0].IP != "10.99.1.12" || got[0].Packets != 4 || got[1].Bytes != 60 {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	empty, err := ParseBypass([]byte(`{"nftables":[{"set":{"name":"dns_bypass"}}]}`))
+	if err != nil || len(empty) != 0 {
+		t.Fatalf("empty set: %+v, %v", empty, err)
+	}
+	if _, err := ParseBypass([]byte("nope")); err == nil {
+		t.Error("garbage accepted")
 	}
 }

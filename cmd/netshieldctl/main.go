@@ -24,7 +24,7 @@ import (
 	"github.com/jahin-7/netshield/internal/firewall"
 )
 
-const usage = `usage: netshieldctl [--config FILE] [--qos FILE] [--diag FILE] [--state-dir DIR] [--mode lab] <command>
+const usage = `usage: netshieldctl [--config FILE] [--qos FILE] [--diag FILE] [--dns FILE] [--state-dir DIR] [--mode lab] <command>
 
 commands:
   validate                      check the configuration
@@ -43,15 +43,19 @@ commands:
   diag run [--json]             measure, diagnose and save a snapshot
   diag history [--n N] | report [--out FILE]
   diag bufferbloat --server IP --yes [--duration D] [--scheduler NAME]
+  dns plan|apply|rollback|stop|status | feeds | rule | ingest | queries | bypass | fp | audit
 `
 
 type app struct {
-	cfgPath  string
-	qosPath  string
-	diagPath string
-	stateDir string
-	out      io.Writer
-	run      execx.Runner
+	cfgPath      string
+	qosPath      string
+	diagPath     string
+	dnsPath      string
+	unbound      string
+	unboundCheck string
+	stateDir     string
+	out          io.Writer
+	run          execx.Runner
 }
 
 func main() {
@@ -64,6 +68,9 @@ func realMain(args []string, out, errOut io.Writer) int {
 	cfgPath := fs.String("config", "configs/lab.json", "configuration file")
 	qosPath := fs.String("qos", "configs/qos-lab.json", "qos configuration file")
 	diagPath := fs.String("diag", "configs/diag-lab.json", "diagnostics configuration file")
+	dnsPath := fs.String("dns", "configs/dns-lab.json", "dns protection configuration file")
+	unbound := fs.String("unbound", "unbound", "unbound executable")
+	unboundCheck := fs.String("unbound-checkconf", "unbound-checkconf", "unbound-checkconf executable")
 	stateDir := fs.String("state-dir", "", "state directory (required)")
 	mode := fs.String("mode", "lab", "operating mode; only 'lab' exists in this phase")
 	if err := fs.Parse(args); err != nil {
@@ -77,7 +84,7 @@ func realMain(args []string, out, errOut io.Writer) int {
 		fmt.Fprint(errOut, usage)
 		return 2
 	}
-	a := &app{cfgPath: *cfgPath, qosPath: *qosPath, diagPath: *diagPath, stateDir: *stateDir, out: out, run: execx.OS{}}
+	a := &app{cfgPath: *cfgPath, qosPath: *qosPath, diagPath: *diagPath, dnsPath: *dnsPath, unbound: *unbound, unboundCheck: *unboundCheck, stateDir: *stateDir, out: out, run: execx.OS{}}
 	if err := a.dispatch(context.Background(), fs.Args()); err != nil {
 		fmt.Fprintln(errOut, "error:", err)
 		return 1
@@ -141,6 +148,8 @@ func (a *app) dispatch(ctx context.Context, args []string) error {
 		return a.qos(ctx, rest)
 	case "diag":
 		return a.diag(ctx, rest)
+	case "dns":
+		return a.dns(ctx, rest)
 	}
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }

@@ -1,0 +1,2 @@
+# test feed: c2 (low confidence, so observe only)
+shady-c2.lab

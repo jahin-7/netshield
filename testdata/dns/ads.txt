@@ -1,0 +1,3 @@
+# test feed: ads and trackers (observe by default)
+ads.lab
+tracker.lab

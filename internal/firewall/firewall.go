@@ -35,10 +35,16 @@ func Compile(c *config.Config) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "add table ip %s\ndelete table ip %s\n", TableV4, TableV4)
 	fmt.Fprintf(&b, "table ip %s {\n", TableV4)
+	// Clients that talk to a DNS resolver other than NetShield are recorded
+	// here (counters per client). This only observes; nothing is blocked.
+	b.WriteString("\tset dns_bypass {\n\t\ttype ipv4_addr\n\t\tflags dynamic,timeout\n\t\ttimeout 1h\n\t\tsize 256\n\t\tcounter\n\t}\n")
 	b.WriteString("\tchain ns_forward {\n")
 	b.WriteString("\t\ttype filter hook forward priority 0; policy drop;\n")
 	b.WriteString("\t\tct state established,related accept\n")
 	b.WriteString("\t\tct state invalid drop\n")
+	gw := lanPfx.Addr()
+	fmt.Fprintf(&b, "\t\tiifname %q oifname %q udp dport 53 ip daddr != %s add @dns_bypass { ip saddr counter }\n", lan.Name, wan.Name, gw)
+	fmt.Fprintf(&b, "\t\tiifname %q oifname %q tcp dport { 53, 853 } ip daddr != %s add @dns_bypass { ip saddr counter }\n", lan.Name, wan.Name, gw)
 	fmt.Fprintf(&b, "\t\tiifname %q oifname %q accept\n", lan.Name, wan.Name)
 	b.WriteString("\t}\n")
 	if c.NAT {
@@ -56,6 +62,54 @@ func Compile(c *config.Config) string {
 	b.WriteString("\t\ttype filter hook forward priority 0; policy drop;\n")
 	b.WriteString("\t}\n}\n")
 	return b.String()
+}
+
+// BypassClient is a LAN client seen talking to a DNS resolver other than
+// NetShield, with its packet count.
+type BypassClient struct {
+	IP      string `json:"ip"`
+	Packets int64  `json:"packets"`
+	Bytes   int64  `json:"bytes"`
+}
+
+// ParseBypass reads `nft -j list set ip netshield dns_bypass` output.
+func ParseBypass(data []byte) ([]BypassClient, error) {
+	var doc struct {
+		Nftables []struct {
+			Set struct {
+				Elem []struct {
+					Elem struct {
+						Val     string `json:"val"`
+						Counter struct {
+							Packets int64 `json:"packets"`
+							Bytes   int64 `json:"bytes"`
+						} `json:"counter"`
+					} `json:"elem"`
+				} `json:"elem"`
+			} `json:"set"`
+		} `json:"nftables"`
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return nil, fmt.Errorf("parse nft set: %w", err)
+	}
+	var out []BypassClient
+	for _, n := range doc.Nftables {
+		for _, e := range n.Set.Elem {
+			if e.Elem.Val != "" {
+				out = append(out, BypassClient{IP: e.Elem.Val, Packets: e.Elem.Counter.Packets, Bytes: e.Elem.Counter.Bytes})
+			}
+		}
+	}
+	return out, nil
+}
+
+// Bypass returns the clients recorded as using another DNS resolver.
+func (m *Manager) Bypass(ctx context.Context) ([]BypassClient, error) {
+	out, err := m.Run.Run(ctx, "", "nft", "-j", "list", "set", "ip", TableV4, "dns_bypass")
+	if err != nil {
+		return nil, err
+	}
+	return ParseBypass([]byte(out))
 }
 
 // Manager applies and rolls back the ruleset.

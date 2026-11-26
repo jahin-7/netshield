@@ -11,6 +11,15 @@ sudo scripts/setup/root-setup.sh --uninstall # remove
 
 It installs packages, a root-owned copy of `unshare` that only the owner can execute, and an AppArmor profile that lets only that helper create user namespaces. Ubuntu restricts unprivileged user namespaces by default; this relaxes that for the owner's account only through the helper. The risk: any program running as the owner can use the helper to create namespaces.
 
+## DNS phase setup (needs sudo, run by the owner)
+
+```
+sudo scripts/setup/root-setup-dns.sh             # install
+sudo scripts/setup/root-setup-dns.sh --uninstall # remove the lab copies
+```
+
+It refreshes the package index, installs `unbound`, disables the system `unbound` service, and copies `unbound` and `unbound-checkconf` into the root-owned lab helper directory (runnable only by the owner) so they run in the lab without Ubuntu's AppArmor profile for `/usr/sbin/unbound`. `tests/lab/test_dns.sh` needs it.
+
 ## Use
 
 ```

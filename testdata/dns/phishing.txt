@@ -1,0 +1,3 @@
+# test feed: phishing (domains format)
+phish.lab
+fake-bank.lab

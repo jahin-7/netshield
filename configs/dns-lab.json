@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "listen": "10.99.1.1",
+  "upstream": ["10.99.100.10"],
+  "health_name": "example.lab",
+  "block_min_confidence": 0.8,
+  "retention_days": 90,
+  "categories": {
+    "malware": "block",
+    "phishing": "block",
+    "c2": "block",
+    "adult": "observe",
+    "ads": "observe"
+  },
+  "feeds": [
+    { "name": "malware", "category": "malware", "format": "hosts", "path": "testdata/dns/malware.hosts", "confidence": 0.95, "max_age": "168h" },
+    { "name": "phishing", "category": "phishing", "format": "domains", "path": "testdata/dns/phishing.txt", "confidence": 0.9, "max_age": "168h" },
+    { "name": "c2", "category": "c2", "format": "domains", "path": "testdata/dns/c2.txt", "confidence": 0.5, "max_age": "168h" },
+    { "name": "ads", "category": "ads", "format": "domains", "path": "testdata/dns/ads.txt", "confidence": 0.7, "max_age": "168h" }
+  ],
+  "devices": [
+    { "ip": "10.99.1.12", "name": "lan2-tablet", "allow": ["phishing"] },
+    { "ip": "10.99.1.13", "name": "lan3-kids", "block": ["ads"] }
+  ]
+}
