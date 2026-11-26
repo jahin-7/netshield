@@ -1,0 +1,9 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+# Lets only the root-owned lab helper create user namespaces, so the
+# network lab can run without sudo. @HELPER@ is filled in by
+# scripts/setup/root-setup.sh.
+profile netshield-lab @HELPER@ flags=(unconfined) {
+  userns,
+}

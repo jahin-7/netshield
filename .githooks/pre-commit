@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Scan staged changes for secrets, then run the quality gate.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner --redact
+else
+  echo "pre-commit: gitleaks not installed, secret scan skipped" >&2
+fi
+scripts/check.sh

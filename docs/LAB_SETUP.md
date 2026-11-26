@@ -1,0 +1,32 @@
+# Namespace lab
+
+A disposable virtual network that runs entirely inside a private user, network and mount namespace. Nothing on the host network is touched.
+
+## One-time setup (needs sudo, run by the owner)
+
+```
+sudo scripts/setup/root-setup.sh             # install
+sudo scripts/setup/root-setup.sh --uninstall # remove
+```
+
+It installs packages, a root-owned copy of `unshare` that only the owner can execute, and an AppArmor profile that lets only that helper create user namespaces. Ubuntu restricts unprivileged user namespaces by default; this relaxes that for the owner's account only through the helper. The risk: any program running as the owner can use the helper to create namespaces.
+
+## Use
+
+```
+make lab-up      # build the topology
+scripts/lab/lab-exec lan1 ping -c1 10.99.100.1
+make lab-down    # remove everything
+make test        # Go tests plus lab integration tests
+```
+
+## Topology
+
+`nsl-lan1..3` (10.99.1.11-13) -> bridge `nsl-br0` in `nsl-gw` (10.99.1.1, NAT) -> `nsl-wan` (10.99.0.1, simulated internet 10.99.100.1).
+
+## Safety guards
+
+- Every namespace and interface is named `nsl-*`; any other name is refused (`lab_check_name`).
+- Network-changing code refuses to run outside the lab user namespace (`lab_require_userns`).
+- NAT and forwarding live in a lab-owned nftables table inside the gateway namespace.
+- `make test` compares host links, addresses and routes before and after.

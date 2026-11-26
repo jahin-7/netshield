@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Quality gate: formatting, static analysis, vulnerability and secret scans.
+# Skips a check (and says so) when its tool or target is absent.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+if command -v go >/dev/null 2>&1; then
+  PATH="$PATH:$(go env GOPATH)/bin"
+fi
+
+fail=0
+run() { echo "==> $*"; "$@" || fail=1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+for f in scripts/*.sh scripts/setup/*.sh scripts/lab/* tests/lab/*.sh .githooks/*; do
+  [ -f "$f" ] && run bash -n "$f"
+done
+
+if [ -f go.mod ] && have go; then
+  out="$(gofmt -l . 2>/dev/null)"
+  if [ -n "$out" ]; then echo "gofmt needed:"; echo "$out"; fail=1; fi
+  run go vet ./...
+  if have staticcheck; then run staticcheck ./...; else echo "skip: staticcheck not installed"; fi
+  if have govulncheck; then run govulncheck ./...; else echo "skip: govulncheck not installed"; fi
+else
+  echo "skip: no Go module yet"
+fi
+
+if have gitleaks; then
+  run gitleaks detect --no-banner --redact
+else
+  echo "skip: gitleaks not installed"
+fi
+
+exit "$fail"

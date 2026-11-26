@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs a command inside one lab namespace.
+#   scripts/lab/lab-exec <gw|wan|lan1|lan2|lan3> <command...>
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=lib.sh
+. "$here/lib.sh"
+
+[ $# -ge 2 ] || lab_die "usage: lab-exec <namespace> <command...>"
+ns="$LAB_PREFIX-$1"; shift
+lab_check_name "$ns"
+[ -f "$LAB_PID_FILE" ] || lab_die "lab is not running"
+pid="$(cat "$LAB_PID_FILE")"
+kill -0 "$pid" 2>/dev/null || lab_die "lab holder is gone"
+
+exec nsenter -t "$pid" -U -n -m --preserve-credentials -- ip netns exec "$ns" "$@"

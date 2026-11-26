@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Stops the lab. Killing the holder destroys its namespaces and every
+# interface inside them; only state files under $LAB_STATE remain to clean.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=lib.sh
+. "$here/lib.sh"
+
+if [ -f "$LAB_PID_FILE" ]; then
+  pid="$(cat "$LAB_PID_FILE")"
+  # Only kill a process that really is the lab holder.
+  if [ -d "/proc/$pid" ] && [ "$(readlink "/proc/$pid/exe" 2>/dev/null || true)" != "" ] \
+     && tr '\0' ' ' <"/proc/$pid/cmdline" | grep -q 'sleep infinity'; then
+    kill "$pid"
+    for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  fi
+fi
+rm -rf "$LAB_STATE"
+echo "lab down"

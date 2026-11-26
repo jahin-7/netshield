@@ -4,8 +4,8 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 | Phase | Name | Status |
 |---|---|---|
-| 0 | Discovery, requirements, threat model | docs drafted, awaiting owner review |
-| 1 | Repository foundation and namespace lab | not started |
+| 0 | Discovery, requirements, threat model | done (committed) |
+| 1 | Repository foundation and namespace lab | done; dashboard (TypeScript) skeleton deferred to phase 10 |
 | 2 | Gateway routing and device inventory | not started |
 | 3 | Fair-share scheduling (CAKE/DRR/priority) | not started |
 | 3.5 | Diagnostics and root-cause analysis | not started |
@@ -23,4 +23,4 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 ## Next step
 
-Owner reviews the Phase 0 docs, sets the repo-local git identity, then approves the Phase 1 plan.
+Owner approves the Phase 2 plan (gateway routing and device inventory in the lab).
