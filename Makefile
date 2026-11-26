@@ -1,4 +1,4 @@
-.PHONY: check hooks build test test-go test-lab lab-up lab-down
+.PHONY: check hooks build test test-go test-lab bench-qos lab-up lab-down
 
 build:
 	go build -o bin/netshieldd ./cmd/netshieldd
@@ -18,6 +18,10 @@ test-go:
 test-lab:
 	tests/lab/test_lab.sh
 	tests/lab/test_gateway.sh
+	tests/lab/test_qos.sh
+
+bench-qos:
+	tests/lab/bench_qos.sh
 
 lab-up:
 	scripts/lab/lab-up

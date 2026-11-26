@@ -1,0 +1,8 @@
+baseline (no shaping), one client upload, 6s
+[  5]   0.00-6.00   sec  12.9 GBytes  18.5 Gbits/sec    9            sender
+[  5]   0.00-6.00   sec  12.9 GBytes  18.5 Gbits/sec                  receiver
+
+iperf Done.
+idle ping
+10 packets transmitted, 10 received, 0% packet loss, time 1872ms
+rtt min/avg/max/mdev = 0.098/0.121/0.139/0.014 ms

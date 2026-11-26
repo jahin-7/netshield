@@ -1,0 +1,4 @@
+{"date_utc":"2026-11-26T12:31:26Z","kernel":"7.0.0-38-generic","git_commit":"f8cb18e",
+ "tc":"tc utility, iproute2-6.19.0, libbpf 1.6.3","iperf3":"iperf 3.20 (cJSON 1.7.15)","reps":5,"duration_s":6,
+ "warmup_s":2,"link_kbit":20000,"scenarios":"fair_up fair_down psize_up prio_up","modes":"fifo cake drr priority safe-priority",
+ "cpu":"AMD Ryzen 5 5500U with Radeon Graphics","topology":"3 clients -> bridge -> gateway -> wan, veth, lab namespaces"}

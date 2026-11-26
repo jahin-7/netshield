@@ -1,0 +1,621 @@
+[
+  {
+    "scenario": "fair_down",
+    "mode": "fifo",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 9.85637891066558,
+      "c2": 5.400062161435925,
+      "c3": 3.827436966878177
+    },
+    "total_mbit_mean": 19.083878038979684,
+    "jain_mean": 0.7965160319983997,
+    "jain_sd": 0.14133343628669828,
+    "ping_p50_ms": 192.4,
+    "ping_p95_ms": 206.71999999999997,
+    "ping_p99_ms": 210.01999999999998,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 34.6,
+    "cpu_busy_pct_mean": 0.8600000000000001,
+    "mem_used_kb_mean": 813.6
+  },
+  {
+    "scenario": "fair_down",
+    "mode": "cake",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 5.976977141264268,
+      "c2": 6.396422354117545,
+      "c3": 6.396034786745148
+    },
+    "total_mbit_mean": 18.769434282126962,
+    "jain_mean": 0.9976023550876306,
+    "jain_sd": 0.004346701785326787,
+    "ping_p50_ms": 0.3456,
+    "ping_p95_ms": 0.62838,
+    "ping_p99_ms": 0.655784,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 1244.4,
+    "cpu_busy_pct_mean": 1.3399999999999999,
+    "mem_used_kb_mean": -637.6
+  },
+  {
+    "scenario": "fair_down",
+    "mode": "drr",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 6.2915785013494245,
+      "c2": 6.291554012403152,
+      "c3": 6.2912914064547465
+    },
+    "total_mbit_mean": 18.874423920207327,
+    "jain_mean": 0.9999999960361347,
+    "jain_sd": 1.6768016202974509e-9,
+    "ping_p50_ms": 2.5380000000000003,
+    "ping_p95_ms": 16.934799999999996,
+    "ping_p99_ms": 31.634119999999967,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 383,
+    "cpu_busy_pct_mean": 1.12,
+    "mem_used_kb_mean": -16
+  },
+  {
+    "scenario": "fair_down",
+    "mode": "priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 18.87396790757611,
+      "c2": 3.8271080529449906,
+      "c3": 3.8272887172841914
+    },
+    "total_mbit_mean": 26.528364677805293,
+    "jain_mean": 0.4666582181832231,
+    "jain_sd": 0.2981235056166853,
+    "ping_p50_ms": 682.8992000000001,
+    "ping_p95_ms": 1169.6191999999999,
+    "ping_p99_ms": 1211.8472,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 3.2,
+      "c3": 3.2
+    },
+    "starvation_longest_run_max": {
+      "c2": 4,
+      "c3": 4
+    },
+    "drops_mean": 324.8,
+    "cpu_busy_pct_mean": 1.12,
+    "mem_used_kb_mean": -2812
+  },
+  {
+    "scenario": "fair_down",
+    "mode": "safe-priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 9.437861293622813,
+      "c2": 5.7672273631322755,
+      "c3": 3.6699696949047174
+    },
+    "total_mbit_mean": 18.875058351659806,
+    "jain_mean": 0.8744733504900045,
+    "jain_sd": 0.000041333229226687835,
+    "ping_p50_ms": 2.838,
+    "ping_p95_ms": 11.296999999999997,
+    "ping_p99_ms": 51.79847999999991,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 418.4,
+    "cpu_busy_pct_mean": 1.1400000000000001,
+    "mem_used_kb_mean": -676.8
+  },
+  {
+    "scenario": "fair_up",
+    "mode": "fifo",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 7.809471907097366,
+      "c2": 5.97600307471862,
+      "c3": 5.871378973597878
+    },
+    "total_mbit_mean": 19.656853955413865,
+    "jain_mean": 0.9799165841696015,
+    "jain_sd": 0.013469976691096154,
+    "ping_p50_ms": 191.8,
+    "ping_p95_ms": 206.87999999999997,
+    "ping_p99_ms": 211.744,
+    "starvation_seconds_mean": {
+      "c1": 0.4,
+      "c2": 0.4,
+      "c3": 0.4
+    },
+    "starvation_longest_run_max": {
+      "c1": 1,
+      "c2": 1,
+      "c3": 1
+    },
+    "drops_mean": 4.8,
+    "cpu_busy_pct_mean": 0.7,
+    "mem_used_kb_mean": 2510.4
+  },
+  {
+    "scenario": "fair_up",
+    "mode": "cake",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 6.185553856450006,
+      "c2": 6.6048702083554645,
+      "c3": 6.605083409504431
+    },
+    "total_mbit_mean": 19.3955074743099,
+    "jain_mean": 0.9986575855049578,
+    "jain_sd": 0.0012714853180234094,
+    "ping_p50_ms": 0.3622,
+    "ping_p95_ms": 0.5952999999999999,
+    "ping_p99_ms": 0.612644,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 1033.8,
+    "cpu_busy_pct_mean": 1.3399999999999999,
+    "mem_used_kb_mean": -2742.4
+  },
+  {
+    "scenario": "fair_up",
+    "mode": "drr",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 6.288272288148083,
+      "c2": 6.500058397729612,
+      "c3": 6.185816077533714
+    },
+    "total_mbit_mean": 18.97414676341141,
+    "jain_mean": 0.9988603733748688,
+    "jain_sd": 0.0009152824035860253,
+    "ping_p50_ms": 2.098,
+    "ping_p95_ms": 23.570599999999992,
+    "ping_p99_ms": 39.14879999999997,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 235.2,
+    "cpu_busy_pct_mean": 1.04,
+    "mem_used_kb_mean": -771.2
+  },
+  {
+    "scenario": "fair_up",
+    "mode": "priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 19.13337542929936,
+      "c2": 0,
+      "c3": 0
+    },
+    "total_mbit_mean": 19.13337542929936,
+    "jain_mean": 0.3333333333333333,
+    "jain_sd": 3.925231146709438e-17,
+    "ping_p50_ms": 0.1668,
+    "ping_p95_ms": 5583.0599999999995,
+    "ping_p99_ms": 5799.467999999999,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 4,
+      "c3": 4
+    },
+    "starvation_longest_run_max": {
+      "c2": 4,
+      "c3": 4
+    },
+    "drops_mean": 217,
+    "cpu_busy_pct_mean": 1.8599999999999999,
+    "mem_used_kb_mean": 4112.8
+  },
+  {
+    "scenario": "fair_up",
+    "mode": "safe-priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 9.644732975010715,
+      "c2": 5.713776966847807,
+      "c3": 3.669636489167268
+    },
+    "total_mbit_mean": 19.02814643102579,
+    "jain_mean": 0.8673649659276214,
+    "jain_sd": 0.004653022564239378,
+    "ping_p50_ms": 3.2619999999999996,
+    "ping_p95_ms": 39.978799999999985,
+    "ping_p99_ms": 52.72639999999999,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 343.6,
+    "cpu_busy_pct_mean": 1.04,
+    "mem_used_kb_mean": -5306.4
+  },
+  {
+    "scenario": "prio_up",
+    "mode": "fifo",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 10.117125573216118,
+      "c2": 3.931077159797597,
+      "c3": 5.399001062260879
+    },
+    "total_mbit_mean": 19.447203795274596,
+    "jain_mean": 0.799573422942405,
+    "jain_sd": 0.22752729490232002,
+    "ping_p50_ms": 182.4,
+    "ping_p95_ms": 199.17999999999998,
+    "ping_p99_ms": 201.23600000000002,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0.6,
+      "c3": 0.4
+    },
+    "starvation_longest_run_max": {
+      "c2": 1,
+      "c3": 1
+    },
+    "drops_mean": 18.8,
+    "cpu_busy_pct_mean": 0.76,
+    "mem_used_kb_mean": -2051.2
+  },
+  {
+    "scenario": "prio_up",
+    "mode": "cake",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 6.552546843049368,
+      "c2": 6.552659675058844,
+      "c3": 6.6569042241536325
+    },
+    "total_mbit_mean": 19.762110742261843,
+    "jain_mean": 0.9995070073821012,
+    "jain_sd": 0.00032080336375975,
+    "ping_p50_ms": 0.3632000000000001,
+    "ping_p95_ms": 0.6167999999999999,
+    "ping_p99_ms": 0.643748,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 984.6,
+    "cpu_busy_pct_mean": 1.26,
+    "mem_used_kb_mean": -1116.8
+  },
+  {
+    "scenario": "prio_up",
+    "mode": "drr",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 6.3948897951858426,
+      "c2": 6.23781961822182,
+      "c3": 6.290579565615974
+    },
+    "total_mbit_mean": 18.92328897902364,
+    "jain_mean": 0.9982047498005603,
+    "jain_sd": 0.0023550212651049,
+    "ping_p50_ms": 2.1260000000000003,
+    "ping_p95_ms": 12.1024,
+    "ping_p99_ms": 18.813999999999986,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 298.8,
+    "cpu_busy_pct_mean": 1.1,
+    "mem_used_kb_mean": -324.8
+  },
+  {
+    "scenario": "prio_up",
+    "mode": "priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 19.23957153141084,
+      "c2": 0,
+      "c3": 0
+    },
+    "total_mbit_mean": 19.23957153141084,
+    "jain_mean": 0.33333333333333337,
+    "jain_sd": 2.7755575615628914e-17,
+    "ping_p50_ms": 0.16920000000000002,
+    "ping_p95_ms": 5571.659999999999,
+    "ping_p99_ms": 5787.772,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 4,
+      "c3": 4
+    },
+    "starvation_longest_run_max": {
+      "c2": 4,
+      "c3": 4
+    },
+    "drops_mean": 19,
+    "cpu_busy_pct_mean": 0.6799999999999999,
+    "mem_used_kb_mean": -6888
+  },
+  {
+    "scenario": "prio_up",
+    "mode": "safe-priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 9.854921211549843,
+      "c2": 5.765812848734653,
+      "c3": 3.8791976925003495
+    },
+    "total_mbit_mean": 19.499931752784843,
+    "jain_mean": 0.8715923237576965,
+    "jain_sd": 0.009439098693634506,
+    "ping_p50_ms": 1.596,
+    "ping_p95_ms": 8.835799999999997,
+    "ping_p99_ms": 19.06803999999998,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 365.4,
+    "cpu_busy_pct_mean": 1.3399999999999999,
+    "mem_used_kb_mean": -3535.2
+  },
+  {
+    "scenario": "psize_up",
+    "mode": "fifo",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 9.707177674854565,
+      "c2": 3.8506995472471814,
+      "c3": 5.088418107362431
+    },
+    "total_mbit_mean": 18.646295329464174,
+    "jain_mean": 0.8586603686923571,
+    "jain_sd": 0.006894050495116581,
+    "ping_p50_ms": 62.3,
+    "ping_p95_ms": 75.838,
+    "ping_p99_ms": 78.3144,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 0,
+    "cpu_busy_pct_mean": 1.8,
+    "mem_used_kb_mean": 392.8
+  },
+  {
+    "scenario": "psize_up",
+    "mode": "cake",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 8.761787576499069,
+      "c2": 5.84478668098791,
+      "c3": 7.487398276312942
+    },
+    "total_mbit_mean": 22.093972533799917,
+    "jain_mean": 0.9743841606860786,
+    "jain_sd": 0.0005323428118481213,
+    "ping_p50_ms": 0.1548,
+    "ping_p95_ms": 0.45375999999999994,
+    "ping_p99_ms": 0.516432,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 2949.8,
+    "cpu_busy_pct_mean": 2.22,
+    "mem_used_kb_mean": 324.8
+  },
+  {
+    "scenario": "psize_up",
+    "mode": "drr",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 8.722592281932737,
+      "c2": 5.840751414002649,
+      "c3": 7.427023762894431
+    },
+    "total_mbit_mean": 21.990367458829816,
+    "jain_mean": 0.9748006523277105,
+    "jain_sd": 0.0005037598561738859,
+    "ping_p50_ms": 0.42940000000000006,
+    "ping_p95_ms": 1.3834,
+    "ping_p99_ms": 1.6433199999999992,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 2790.6,
+    "cpu_busy_pct_mean": 2.2,
+    "mem_used_kb_mean": 2087.2
+  },
+  {
+    "scenario": "psize_up",
+    "mode": "priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 21.634407098276988,
+      "c2": 6.74067929911472,
+      "c3": 0
+    },
+    "total_mbit_mean": 28.375086397391705,
+    "jain_mean": 0.4626434509948586,
+    "jain_sd": 0.17706517089885396,
+    "ping_p50_ms": 1831.1046,
+    "ping_p95_ms": 5671.3,
+    "ping_p99_ms": 5848.476,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 2.4,
+      "c3": 4
+    },
+    "starvation_longest_run_max": {
+      "c2": 4,
+      "c3": 4
+    },
+    "drops_mean": 1299.6,
+    "cpu_busy_pct_mean": 1.3800000000000001,
+    "mem_used_kb_mean": -1816.8
+  },
+  {
+    "scenario": "psize_up",
+    "mode": "safe-priority",
+    "reps": 5,
+    "clients": [
+      "c1",
+      "c2",
+      "c3"
+    ],
+    "client_mbit_mean": {
+      "c1": 12.035938115515352,
+      "c2": 5.302036688678576,
+      "c3": 4.91047842790484
+    },
+    "total_mbit_mean": 22.24845323209877,
+    "jain_mean": 0.8371757665720365,
+    "jain_sd": 0.0007439744570286439,
+    "ping_p50_ms": 1.226,
+    "ping_p95_ms": 1.3854000000000002,
+    "ping_p99_ms": 1.44972,
+    "starvation_seconds_mean": {
+      "c1": 0,
+      "c2": 0,
+      "c3": 0
+    },
+    "starvation_longest_run_max": {},
+    "drops_mean": 2791,
+    "cpu_busy_pct_mean": 2.08,
+    "mem_used_kb_mean": 1853.6
+  }
+]

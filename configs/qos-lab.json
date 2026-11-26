@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "mode": "cake",
+  "upload_kbit": 20000,
+  "download_kbit": 20000,
+  "ifb": "nsl-ifb0",
+  "group_priority": {
+    "work": "high",
+    "guest": "low"
+  },
+  "devices": [
+    { "ip": "10.99.1.11", "name": "lan1", "group": "work" },
+    { "ip": "10.99.1.12", "name": "lan2" },
+    { "ip": "10.99.1.13", "name": "lan3", "group": "guest" }
+  ]
+}

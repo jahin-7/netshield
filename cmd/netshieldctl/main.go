@@ -24,7 +24,7 @@ import (
 	"github.com/jahin-7/netshield/internal/firewall"
 )
 
-const usage = `usage: netshieldctl [--config FILE] [--state-dir DIR] [--mode lab] <command>
+const usage = `usage: netshieldctl [--config FILE] [--qos FILE] [--state-dir DIR] [--mode lab] <command>
 
 commands:
   validate                      check the configuration
@@ -38,10 +38,13 @@ commands:
   dhcp start|stop               manage the LAN DHCP server
   devices scan|list|name MAC NAME|group MAC GROUP
   backup create FILE | restore FILE
+  qos plan|apply [--rollback-after D] [--auto-confirm]|rollback|status|stats
+  qos report DIR [--out FILE]   summarise benchmark runs in DIR
 `
 
 type app struct {
 	cfgPath  string
+	qosPath  string
 	stateDir string
 	out      io.Writer
 	run      execx.Runner
@@ -55,6 +58,7 @@ func realMain(args []string, out, errOut io.Writer) int {
 	fs := flag.NewFlagSet("netshieldctl", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	cfgPath := fs.String("config", "configs/lab.json", "configuration file")
+	qosPath := fs.String("qos", "configs/qos-lab.json", "qos configuration file")
 	stateDir := fs.String("state-dir", "", "state directory (required)")
 	mode := fs.String("mode", "lab", "operating mode; only 'lab' exists in this phase")
 	if err := fs.Parse(args); err != nil {
@@ -68,7 +72,7 @@ func realMain(args []string, out, errOut io.Writer) int {
 		fmt.Fprint(errOut, usage)
 		return 2
 	}
-	a := &app{cfgPath: *cfgPath, stateDir: *stateDir, out: out, run: execx.OS{}}
+	a := &app{cfgPath: *cfgPath, qosPath: *qosPath, stateDir: *stateDir, out: out, run: execx.OS{}}
 	if err := a.dispatch(context.Background(), fs.Args()); err != nil {
 		fmt.Fprintln(errOut, "error:", err)
 		return 1
@@ -128,6 +132,8 @@ func (a *app) dispatch(ctx context.Context, args []string) error {
 		return a.devices(ctx, rest)
 	case "backup":
 		return a.backup(rest)
+	case "qos":
+		return a.qos(ctx, rest)
 	}
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }
@@ -156,8 +162,15 @@ func (a *app) apply(ctx context.Context, fw *firewall.Manager, args []string) er
 		fmt.Fprintln(a.out, "applied and healthy")
 		return nil
 	}
-	fmt.Fprintf(a.out, "applied; run `netshieldctl confirm` within %s or it rolls back\n", *after)
-	deadline := time.Now().Add(*after)
+	return a.waitConfirm(*after, fw.Rollback)
+}
+
+// waitConfirm gives the owner a window to confirm a change and rolls it back
+// automatically if the window passes.
+func (a *app) waitConfirm(after time.Duration, rollback func(context.Context) error) error {
+	confirm := filepath.Join(a.stateDir, "confirm")
+	fmt.Fprintf(a.out, "applied; run `netshieldctl confirm` within %s or it rolls back\n", after)
+	deadline := time.Now().Add(after)
 	for time.Now().Before(deadline) {
 		if _, err := os.Stat(confirm); err == nil {
 			_ = os.Remove(confirm)
@@ -166,7 +179,7 @@ func (a *app) apply(ctx context.Context, fw *firewall.Manager, args []string) er
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	if err := fw.Rollback(ctx); err != nil {
+	if err := rollback(context.Background()); err != nil {
 		return fmt.Errorf("not confirmed and rollback failed: %w", err)
 	}
 	return errors.New("not confirmed in time; rolled back")
