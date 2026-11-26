@@ -1,0 +1,23 @@
+# Engineering rules
+
+- This is a Linux gateway/security project. Safety and recoverability take priority over convenience.
+- Never change the host default route, flush the host firewall, reconfigure a physical NIC, add a WAN, or install a live VPN or exit route unless the owner explicitly approves that exact change.
+- All network integration tests run in named network namespaces or on a separate physical test setup unless a phase says otherwise. Lab code rejects physical interface names.
+- Rootless user and network namespaces are the default. Anything needing real root is a script or step list the owner reads and runs. Never run sudo from tooling.
+- Manage only NetShield-owned nftables tables and chains. Never flush the whole ruleset.
+- All privileged actions need dry-run, validation, audit and rollback.
+- Keep the control plane separate from packet forwarding; a crashed dashboard or worker must not stop forwarding.
+- Do not enable TLS interception or collect credentials or payloads by default.
+- Never use live malware samples; use EICAR and benign fixtures.
+- Never execute uploaded files; never delete or quarantine files without a recorded result and policy.
+- Do not invent alerts or mock live metrics in production views.
+- Every risk score explains its contributing evidence.
+- Add unit and integration tests for every networking or security change.
+- Prefer official documentation and pinned versions; record assumptions and known limitations.
+- Do not claim complete antivirus protection or guaranteed detection.
+- Never silently apply full-tunnel VPN or default-route policies.
+- Do not expose the dashboard publicly. Remote access uses the private overlay plus application login.
+- Never expose credentials, keys or tokens in logs, URLs, reports or the repository.
+- Metered or secondary WANs default to disabled or conservative caps.
+- Keep load balancing, download chunking and MPTCP/bonding as separate, correctly named capabilities.
+- Work one phase at a time: plan, owner approval, implement with tests, owner runs root steps, commit after owner OK.

@@ -1,0 +1,26 @@
+# Progress
+
+Each phase is done only when its acceptance gate passes. Gates are defined in the project brief.
+
+| Phase | Name | Status |
+|---|---|---|
+| 0 | Discovery, requirements, threat model | docs drafted, awaiting owner review |
+| 1 | Repository foundation and namespace lab | not started |
+| 2 | Gateway routing and device inventory | not started |
+| 3 | Fair-share scheduling (CAKE/DRR/priority) | not started |
+| 3.5 | Diagnostics and root-cause analysis | not started |
+| 4 | DNS threat protection | not started |
+| 5 | Suricata passive IDS | not started |
+| 6 | Zeek and correlation | not started |
+| 7 | Firewall response and quarantine | not started |
+| 8 | File scanning | not started |
+| 9 | Endpoint telemetry (Wazuh, hosted off this machine) | not started |
+| 10 | Dashboard | not started |
+| 10.5 | Always-on server, remote access, reports, alerts | not started |
+| 11 | Hardening | not started |
+| 12 | Physical deployment (stages 2 and 3) | not started |
+| 13-18 | Multi-WAN, routing, Plexo, MPTCP, mesh, workspace | not started |
+
+## Next step
+
+Owner reviews the Phase 0 docs, sets the repo-local git identity, then approves the Phase 1 plan.

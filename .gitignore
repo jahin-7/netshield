@@ -1,0 +1,18 @@
+# local tooling and agent files stay out of history
+CLAUDE.md
+.claude/
+
+# secrets and local data
+*.env
+.env*
+*.key
+*.pem
+secrets/
+*.db
+*.sqlite
+data/
+
+# build output
+node_modules/
+dist/
+bin/
