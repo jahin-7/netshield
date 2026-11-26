@@ -2,6 +2,8 @@ module github.com/jahin-7/netshield
 
 go 1.26.8
 
+toolchain go1.26.11
+
 require modernc.org/sqlite v1.63.0
 
 require (

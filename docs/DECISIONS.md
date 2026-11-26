@@ -24,6 +24,7 @@ Log of settled design decisions. Date format: YYYY-MM-DD. Status: **decided** un
 | D-018 | Power: mini UPS for ONU and Cudy; laptop battery with graceful shutdown at low charge; 80% charge cap if the BIOS supports it. | 2026-11-26 |
 | D-019 | RAM staging (about 6.6 GB usable): core services first, then Suricata (passive), then Zeek only if measured headroom allows. ClamAV runs on demand. Wazuh manager is hosted off this machine or skipped. | 2026-11-26 |
 | D-022 | Extra memory: add compressed zram plus an NVMe swapfile as a safety net so gateway services are not OOM-killed. Swap is not a substitute for RAM: gateway services get cgroup memory protection (`MemoryLow`, low OOM score) and later workloads (for example a Minecraft server in a container) get hard memory limits. Setup steps are run by the owner. | 2026-11-26 |
+| D-023 | Go toolchain: `go.mod` pins `toolchain go1.26.11`. The distro package (1.26.8) has known `net/http` and `crypto/x509` vulnerabilities that become reachable once feeds are fetched over HTTPS. Release builds must use at least this toolchain; `govulncheck` is part of the quality gate. | 2026-11-26 |
 | D-020 | Repository: private, `~/netshield`, secret scanning from the first commit, commits authored solely by the owner. | 2026-11-26 |
 | D-021 | Workflow per phase: plan, owner approval, implement with tests in the lab, owner runs root steps, commit after owner OK. No automated looping. | 2026-11-26 |
 
