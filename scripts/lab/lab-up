@@ -16,6 +16,11 @@ mkdir -p "$LAB_STATE"
 chmod 0700 "$LAB_STATE"
 rm -f "$LAB_READY_FILE" "$LAB_PID_FILE"
 
+# Lab-only shim so daemons can drop privileges inside the user namespace.
+if command -v gcc >/dev/null 2>&1; then
+  gcc -shared -fPIC -o "$LAB_STATE/libnosetgroups.so" "$here/nosetgroups.c"
+fi
+
 setsid "$LAB_HELPER" -Urnm bash -c '
   set -e
   "$1/build.sh" >"$2/build.log" 2>&1 && touch "$3" || echo failed >"$2/failed"

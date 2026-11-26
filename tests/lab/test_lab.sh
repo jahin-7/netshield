@@ -20,6 +20,8 @@ trap '"$lab/lab-down" >/dev/null 2>&1' EXIT
 
 before="$(host_snapshot)"
 
+# This suite tests the lab itself, so it asks for pre-built NAT.
+export LAB_PRENAT=1
 check "lab starts" "$lab/lab-up"
 check_not "second lab-up is refused" "$lab/lab-up"
 

@@ -13,4 +13,5 @@ lab_check_name "$ns"
 pid="$(cat "$LAB_PID_FILE")"
 kill -0 "$pid" 2>/dev/null || lab_die "lab holder is gone"
 
+[ -f "$LAB_STATE/libnosetgroups.so" ] && export LD_PRELOAD="$LAB_STATE/libnosetgroups.so"
 exec nsenter -t "$pid" -U -n -m --preserve-credentials -- ip netns exec "$ns" "$@"

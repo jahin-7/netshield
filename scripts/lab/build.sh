@@ -58,9 +58,12 @@ for i in 1 2 3; do
   ip netns exec "$c" ip route add default via 10.99.1.1
 done
 
-# Forwarding and NAT, only in a lab-owned nftables table inside the gateway.
-$gw sysctl -qw net.ipv4.ip_forward=1
-$gw nft -f - <<'EOF'
+# Optional pre-built forwarding and NAT (LAB_PRENAT=1), used by the phase 1
+# lab tests. By default the gateway starts with forwarding off so that
+# NetShield itself has to provide it.
+if [ "${LAB_PRENAT:-0}" = 1 ]; then
+  $gw sysctl -qw net.ipv4.ip_forward=1
+  $gw nft -f - <<'EOF'
 table ip nsl_lab {
   chain forward {
     type filter hook forward priority 0; policy accept;
@@ -71,5 +74,5 @@ table ip nsl_lab {
   }
 }
 EOF
-# The simulated internet needs a route back only via NAT'd source 10.99.0.2.
+fi
 echo built

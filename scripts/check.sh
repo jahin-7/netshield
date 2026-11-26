@@ -12,7 +12,7 @@ fail=0
 run() { echo "==> $*"; "$@" || fail=1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-for f in scripts/*.sh scripts/setup/*.sh scripts/lab/* tests/lab/*.sh .githooks/*; do
+for f in scripts/*.sh scripts/setup/*.sh scripts/lab/lab-* scripts/lab/*.sh tests/lab/*.sh .githooks/*; do
   [ -f "$f" ] && run bash -n "$f"
 done
 
