@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "interface": "nsl-br0",
+  "rule_sources": [
+    { "name": "netshield-test", "path": "testdata/ids/netshield-test.rules", "max_age": "168h" }
+  ],
+  "devices": [
+    { "ip": "10.99.1.11", "name": "lan1-laptop" },
+    { "ip": "10.99.1.12", "name": "lan2-tablet" },
+    { "ip": "10.99.1.13", "name": "lan3-kids" }
+  ],
+  "memory": { "flow_mb": 32, "stream_mb": 64, "reassembly_mb": 64, "defrag_mb": 32, "host_mb": 16, "max_pending_packets": 512 },
+  "queue_size": 4096,
+  "batch_size": 200,
+  "dedup_window_seconds": 60,
+  "retention_days": 90
+}

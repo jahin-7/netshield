@@ -20,6 +20,14 @@ sudo scripts/setup/root-setup-dns.sh --uninstall # remove the lab copies
 
 It refreshes the package index, installs `unbound`, disables the system `unbound` service, and copies `unbound` and `unbound-checkconf` into the root-owned lab helper directory (runnable only by the owner) so they run in the lab without Ubuntu's AppArmor profile for `/usr/sbin/unbound`. `tests/lab/test_dns.sh` needs it.
 
+## IDS phase setup (needs sudo, run by the owner)
+
+```
+sudo scripts/setup/root-setup-ids.sh
+```
+
+It installs `suricata` and `suricata-update` with apt (about 37 packages, mostly small DPDK libraries) and disables the `suricata` system service so only NetShield-managed instances run. Suricata has no AppArmor profile on this system, so it runs in the lab directly. `tests/lab/test_ids.sh` needs it.
+
 ## Use
 
 ```

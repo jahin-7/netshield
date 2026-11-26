@@ -258,6 +258,9 @@ func (a *app) dnsRule(env *dnsEnv, args []string, now time.Time) error {
 		if err != nil {
 			return err
 		}
+		if rules == nil {
+			rules = []dnsfilter.Rule{}
+		}
 		enc := json.NewEncoder(a.out)
 		enc.SetIndent("", "  ")
 		return enc.Encode(rules)
@@ -289,6 +292,9 @@ func (a *app) dnsQueries(env *dnsEnv, args []string) error {
 	qs, err := env.db.ListQueries(*device, decision, *limit)
 	if err != nil {
 		return err
+	}
+	if qs == nil {
+		qs = []dnsfilter.QueryRecord{}
 	}
 	enc := json.NewEncoder(a.out)
 	enc.SetIndent("", "  ")
@@ -355,6 +361,9 @@ func (a *app) dnsFP(env *dnsEnv, args []string, now time.Time) error {
 		fps, err := env.db.ListFalsePositives()
 		if err != nil {
 			return err
+		}
+		if fps == nil {
+			fps = []dnsfilter.FalsePositive{}
 		}
 		enc := json.NewEncoder(a.out)
 		enc.SetIndent("", "  ")

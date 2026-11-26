@@ -21,6 +21,7 @@ test-lab:
 	tests/lab/test_qos.sh
 	tests/lab/test_diag.sh
 	tests/lab/test_dns.sh
+	tests/lab/test_ids.sh
 
 bench-qos:
 	tests/lab/bench_qos.sh

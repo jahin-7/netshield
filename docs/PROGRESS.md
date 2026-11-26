@@ -10,7 +10,7 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 3 | Fair-share scheduling (CAKE/DRR/priority) | done in the lab; see docs/QOS.md (iperf interval-accounting caveat noted) |
 | 3.5 | Diagnostics and root-cause analysis | done in the lab; see docs/DIAGNOSTICS.md (MTR, SNMP and wired-vs-Wi-Fi iperf tests not implemented) |
 | 4 | DNS threat protection | done in the lab with a real Unbound; see docs/DNS.md |
-| 5 | Suricata passive IDS | not started |
+| 5 | Suricata passive IDS | done in the lab with a real Suricata; see docs/IDS.md |
 | 6 | Zeek and correlation | not started |
 | 7 | Firewall response and quarantine | not started |
 | 8 | File scanning | not started |
@@ -23,4 +23,4 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 ## Next step
 
-Owner approves the Phase 5 plan (Suricata passive IDS).
+Owner approves the Phase 6 plan (Zeek metadata and event correlation).

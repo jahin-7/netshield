@@ -1,0 +1,6 @@
+# NetShield lab test rules. Harmless markers only, in the local SID range
+# (9000000+). They fire on made-up strings that exist nowhere in real traffic.
+alert http any any -> any any (msg:"NETSHIELD TEST HTTP marker"; flow:established,to_server; http.uri; content:"/netshield-ids-test"; classtype:not-suspicious; sid:9000001; rev:1;)
+alert dns any any -> any any (msg:"NETSHIELD TEST DNS marker"; dns.query; content:"netshield-ids-test"; nocase; classtype:misc-activity; sid:9000002; rev:1;)
+alert icmp any any -> any any (msg:"NETSHIELD TEST ICMP marker"; itype:8; content:"NSIDSTES"; classtype:attempted-recon; sid:9000003; rev:1;)
+alert http any any -> any any (msg:"NETSHIELD TEST HTTP high severity marker"; flow:established,to_server; http.uri; content:"/netshield-ids-test-high"; classtype:trojan-activity; sid:9000004; rev:1;)
