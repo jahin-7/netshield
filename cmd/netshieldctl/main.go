@@ -24,7 +24,7 @@ import (
 	"github.com/jahin-7/netshield/internal/firewall"
 )
 
-const usage = `usage: netshieldctl [--config FILE] [--qos FILE] [--state-dir DIR] [--mode lab] <command>
+const usage = `usage: netshieldctl [--config FILE] [--qos FILE] [--diag FILE] [--state-dir DIR] [--mode lab] <command>
 
 commands:
   validate                      check the configuration
@@ -40,11 +40,15 @@ commands:
   backup create FILE | restore FILE
   qos plan|apply [--rollback-after D] [--auto-confirm]|rollback|status|stats
   qos report DIR [--out FILE]   summarise benchmark runs in DIR
+  diag run [--json]             measure, diagnose and save a snapshot
+  diag history [--n N] | report [--out FILE]
+  diag bufferbloat --server IP --yes [--duration D] [--scheduler NAME]
 `
 
 type app struct {
 	cfgPath  string
 	qosPath  string
+	diagPath string
 	stateDir string
 	out      io.Writer
 	run      execx.Runner
@@ -59,6 +63,7 @@ func realMain(args []string, out, errOut io.Writer) int {
 	fs.SetOutput(errOut)
 	cfgPath := fs.String("config", "configs/lab.json", "configuration file")
 	qosPath := fs.String("qos", "configs/qos-lab.json", "qos configuration file")
+	diagPath := fs.String("diag", "configs/diag-lab.json", "diagnostics configuration file")
 	stateDir := fs.String("state-dir", "", "state directory (required)")
 	mode := fs.String("mode", "lab", "operating mode; only 'lab' exists in this phase")
 	if err := fs.Parse(args); err != nil {
@@ -72,7 +77,7 @@ func realMain(args []string, out, errOut io.Writer) int {
 		fmt.Fprint(errOut, usage)
 		return 2
 	}
-	a := &app{cfgPath: *cfgPath, qosPath: *qosPath, stateDir: *stateDir, out: out, run: execx.OS{}}
+	a := &app{cfgPath: *cfgPath, qosPath: *qosPath, diagPath: *diagPath, stateDir: *stateDir, out: out, run: execx.OS{}}
 	if err := a.dispatch(context.Background(), fs.Args()); err != nil {
 		fmt.Fprintln(errOut, "error:", err)
 		return 1
@@ -134,6 +139,8 @@ func (a *app) dispatch(ctx context.Context, args []string) error {
 		return a.backup(rest)
 	case "qos":
 		return a.qos(ctx, rest)
+	case "diag":
+		return a.diag(ctx, rest)
 	}
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }

@@ -30,7 +30,7 @@ ip link set "$LAB_PREFIX-gw-wan" netns "$LAB_PREFIX-gw"
 ip link set "$LAB_PREFIX-wan-gw" netns "$LAB_PREFIX-wan"
 $gw ip addr add 10.99.0.2/30 dev "$LAB_PREFIX-gw-wan"
 $wan ip addr add 10.99.0.1/30 dev "$LAB_PREFIX-wan-gw"
-$wan ip addr add 10.99.100.1/32 dev lo
+for h in 1 2 3 10 11; do $wan ip addr add "10.99.100.$h/32" dev lo; done
 $gw ip link set "$LAB_PREFIX-gw-wan" up
 $wan ip link set "$LAB_PREFIX-wan-gw" up
 $wan ip link set lo up

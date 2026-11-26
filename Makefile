@@ -19,6 +19,7 @@ test-lab:
 	tests/lab/test_lab.sh
 	tests/lab/test_gateway.sh
 	tests/lab/test_qos.sh
+	tests/lab/test_diag.sh
 
 bench-qos:
 	tests/lab/bench_qos.sh

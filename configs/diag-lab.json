@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "timezone": "Asia/Dhaka",
+  "upstream": { "name": "wan-gateway", "target": "10.99.0.1" },
+  "external": [
+    { "name": "target-1", "target": "10.99.100.1" },
+    { "name": "target-2", "target": "10.99.100.2" },
+    { "name": "target-3", "target": "10.99.100.3" }
+  ],
+  "dns": {
+    "query": "example.lab",
+    "resolvers": [
+      { "name": "primary-resolver", "target": "10.99.100.10", "primary": true },
+      { "name": "alternate-resolver", "target": "10.99.100.11" }
+    ]
+  },
+  "tcp": [ { "name": "web-service", "target": "10.99.100.1:8080" } ],
+  "lan_devices": [
+    { "name": "lan1", "target": "10.99.1.11", "medium": "wired" },
+    { "name": "lan2", "target": "10.99.1.12", "medium": "wifi" },
+    { "name": "lan3", "target": "10.99.1.13", "medium": "wired" }
+  ],
+  "links": [
+    { "iface": "nsl-br0", "kind": "ethernet" },
+    { "iface": "nsl-gw-wan", "kind": "ethernet" }
+  ],
+  "interfaces": [ "nsl-br0", "nsl-gw-wan" ]
+}

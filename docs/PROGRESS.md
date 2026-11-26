@@ -8,7 +8,7 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 1 | Repository foundation and namespace lab | done; dashboard (TypeScript) skeleton deferred to phase 10 |
 | 2 | Gateway routing and device inventory | done in the lab (physical interfaces refused until phase 12) |
 | 3 | Fair-share scheduling (CAKE/DRR/priority) | done in the lab; see docs/QOS.md (iperf interval-accounting caveat noted) |
-| 3.5 | Diagnostics and root-cause analysis | not started |
+| 3.5 | Diagnostics and root-cause analysis | done in the lab; see docs/DIAGNOSTICS.md (MTR, SNMP and wired-vs-Wi-Fi iperf tests not implemented) |
 | 4 | DNS threat protection | not started |
 | 5 | Suricata passive IDS | not started |
 | 6 | Zeek and correlation | not started |
@@ -23,4 +23,4 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 ## Next step
 
-Owner approves the Phase 3.5 plan (diagnostics and root-cause analysis).
+Owner approves the Phase 4 plan (DNS threat protection).
