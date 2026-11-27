@@ -28,6 +28,15 @@ sudo scripts/setup/root-setup-ids.sh
 
 It installs `suricata` and `suricata-update` with apt (about 37 packages, mostly small DPDK libraries) and disables the `suricata` system service so only NetShield-managed instances run. Suricata has no AppArmor profile on this system, so it runs in the lab directly. `tests/lab/test_ids.sh` and `tests/lab/test_corr.sh` need it.
 
+## Zeek (optional, needs sudo, run by the owner)
+
+```
+sudo scripts/setup/root-setup-zeek.sh
+sudo scripts/setup/root-setup-zeek.sh --uninstall
+```
+
+Zeek is not in Ubuntu's repositories. The script adds the Zeek project's own repository (openSUSE build service, which does serve Ubuntu 26.04) with a dedicated keyring trusted only for that repository, then installs `zeek-lts-core` (about 55 MB under `/opt/zeek`, no service). The risk is trusting a third-party repository as root; the script prints the key fingerprint for you to check. Once installed, the next step is validating the Zeek adapter against real output.
+
 ## Use
 
 ```
