@@ -133,6 +133,7 @@ func RenderYAML(cfg *Config, lan netip.Prefix, logDir, rulesDir string, ruleFile
 	b.WriteString("host-mode: sniffer-only\nstats:\n  enabled: yes\n  interval: 5\n")
 	b.WriteString("outputs:\n  - eve-log:\n      enabled: yes\n      filetype: regular\n      filename: eve.json\n      community-id: yes\n      types:\n")
 	b.WriteString("        - alert:\n            payload: no\n            packet: no\n            metadata: no\n")
+	b.WriteString("        - dns\n        - tls\n        - flow\n")
 	b.WriteString("        - stats:\n            totals: yes\n            threads: no\n")
 	b.WriteString("logging:\n  default-log-level: notice\n  outputs:\n    - console:\n        enabled: no\n    - file:\n        enabled: yes\n        level: info\n        filename: suricata.log\n")
 	fmt.Fprintf(&b, "af-packet:\n  - interface: %s\n    threads: 1\n    cluster-id: 99\n    cluster-type: cluster_flow\n    defrag: yes\n", cfg.Interface)

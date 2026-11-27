@@ -11,7 +11,7 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 3.5 | Diagnostics and root-cause analysis | done in the lab; see docs/DIAGNOSTICS.md (MTR, SNMP and wired-vs-Wi-Fi iperf tests not implemented) |
 | 4 | DNS threat protection | done in the lab with a real Unbound; see docs/DNS.md |
 | 5 | Suricata passive IDS | done in the lab with a real Suricata; see docs/IDS.md |
-| 6 | Zeek and correlation | not started |
+| 6 | Metadata and event correlation | done in the lab with Suricata metadata; Zeek adapter tested on fixtures only; see docs/CORRELATION.md |
 | 7 | Firewall response and quarantine | not started |
 | 8 | File scanning | not started |
 | 9 | Endpoint telemetry (Wazuh, hosted off this machine) | not started |
@@ -23,4 +23,4 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 ## Next step
 
-Owner approves the Phase 6 plan (Zeek metadata and event correlation).
+Owner approves the Phase 7 plan (firewall response and quarantine).

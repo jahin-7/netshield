@@ -1,0 +1,48 @@
+# Metadata and event correlation (phase 6)
+
+`netshieldctl corr ...`, configured by `configs/corr-lab.json` (`--corr FILE`). **Nothing is ever blocked; findings are indicators, not proof.**
+
+## Sources
+
+- **Suricata (real, tested):** the sensor now also writes `dns`, `tls` and `flow` records to its EVE log. Only DNS responses are kept (they carry the answers and result code); flows are dated by their start. No payloads.
+- **Zeek (adapter only):** `conn.log`, `dns.log` and `ssl.log` in JSON form are read from `zeek_dir` (epoch or ISO timestamps). **Zeek is not installed and was not run.** Ubuntu does not package it; it comes from a third-party build service. The parser is tested on synthetic lines in Zeek's documented format, so real Zeek output may need small adjustments. Installing it is an optional owner-run root step, to be preceded by a RAM measurement (D-019, D-025).
+- **DNS filter log:** the existing Unbound decisions (blocked or allowed, with the reason).
+
+Both metadata sources become one normalised record (schema 1) with the attributed device. Each file has its own stored read position, committed with each batch, so every line is stored exactly once; partial and oversize lines are handled, a truncated log restarts. Retention follows `retention_days`.
+
+## Scoring (rules version 1)
+
+Each IDS alert gets a score from 0 to 100 and a label (high 70+, medium 40+, low). Every point comes from a named rule shown in `corr explain ID`, with the records behind it.
+
+| rule | points | when |
+|---|---|---|
+| alert-severity | +40 / +25 / +10 | IDS severity high / medium / low |
+| alert-repeated | +10 | the deduplicated alert occurred 5 or more times |
+| dns-blocked-recently | +20 | the device looked up a domain the DNS filter blocks, within the window |
+| direct-ip-connection | +10 | the device's DNS was visible but the remote address was never looked up |
+| no-dns-visibility | 0 | no DNS data for the device in the window; stated, not guessed |
+| dns-explains-connection | -5 | the remote address came from a normal lookup |
+| benign-update-host | -25 | the remote host was reached via a configured update domain |
+| large-upload | +15 | at least `large_upload_bytes` sent to the remote host in the window |
+| widespread | +10 | the same signature fired for two or more devices in the window |
+| ambiguous-attribution / cap | 0 / cap 50 | the device cannot be named (see below) |
+
+Confidence is **corroborated** when independent context (a blocked lookup or a large upload) supports the alert, **alert-only** when only the alert exists, and **ambiguous** when attribution failed. A benign-host match or a widespread signature never counts as corroboration. Findings are always stored; a low score hides nothing.
+
+## Hard cases
+
+- **Clock skew:** `skew_ms` corrects a source's timestamps at ingest. Records dated more than `skew_tolerance_seconds` in the future are stored but flagged and excluded from correlation. The context window is widened by the tolerance. `corr skew` estimates the offset between Suricata and Zeek from connections both saw (median of at least three matches; otherwise "insufficient evidence").
+- **NAT and attribution:** the sensor sits on the LAN side, so client addresses are real. A record or alert whose only LAN side is the gateway itself, or with no single LAN client, is marked ambiguous: no device-specific rule is applied, and the score is capped at medium.
+- **Benign updates:** configured update domains lower the score but never below zero, and the finding stays visible.
+
+## Results (`tests/lab/test_corr.sh`, 28 checks; `internal/corr` unit tests; fuzzed parsers)
+
+Real Suricata metadata flowed from three lab devices: a device that resolved an update host scored lowest and was alert-only; one with a blocked lookup, a direct-IP connection and a 3 MB upload was corroborated and high; one with no DNS data was alert-only with the gap stated. One finding exists per unsuppressed alert, re-runs are identical, findings sort by score, `explain` prints each rule and the caveat, no payload content reaches the database, and the host network is unchanged. Synthetic Zeek lines (including a malformed one) were ingested and a 3.2 s skew was estimated.
+
+## Limits
+
+- The Zeek adapter is validated only on fixtures.
+- Scores are heuristics with fixed weights; they have not been tuned on real household traffic.
+- Suricata flow records appear only after the flow ends or times out, so findings for live connections lag by up to about 15 s.
+- The blocked-lookup fixture in the lab test is injected into the DNS log; the full chain with Unbound running is covered by the separate DNS tests.
+- Device names still come from the IDS configuration list.

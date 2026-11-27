@@ -315,3 +315,9 @@ func (d *DB) PruneEvents(now time.Time, days int) (int64, error) {
 	}
 	return res.RowsAffected()
 }
+
+// Alerts returns the newest unsuppressed events; the correlation engine reads
+// alerts through it.
+func (d *DB) Alerts(limit int) ([]StoredEvent, error) {
+	return d.ListEvents(EventFilter{Limit: limit})
+}

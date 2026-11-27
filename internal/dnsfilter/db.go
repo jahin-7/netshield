@@ -353,3 +353,23 @@ func (d *DB) SetKV(k, v string) error {
 	_, err := d.db.Exec(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`, k, v)
 	return err
 }
+
+// Queries returns one client's queries between two Unix times (inclusive),
+// oldest first.
+func (d *DB) Queries(clientIP string, fromSec, toSec int64) ([]QueryRecord, error) {
+	rows, err := d.db.Query(`SELECT ts, client_ip, device_name, qname, qtype, decision, reason FROM queries
+		WHERE client_ip = ? AND ts >= ? AND ts <= ? ORDER BY ts, id LIMIT 5000`, clientIP, fromSec, toSec)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []QueryRecord
+	for rows.Next() {
+		var r QueryRecord
+		if err := rows.Scan(&r.TS, &r.ClientIP, &r.DeviceName, &r.QName, &r.QType, &r.Decision, &r.Reason); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

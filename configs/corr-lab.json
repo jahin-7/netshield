@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "window_seconds": 120,
+  "skew_tolerance_seconds": 30,
+  "large_upload_bytes": 1048576,
+  "benign_domains": ["ubuntu.com", "windowsupdate.com", "debian.org"],
+  "batch_size": 200,
+  "retention_days": 90
+}

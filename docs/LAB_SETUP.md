@@ -26,7 +26,7 @@ It refreshes the package index, installs `unbound`, disables the system `unbound
 sudo scripts/setup/root-setup-ids.sh
 ```
 
-It installs `suricata` and `suricata-update` with apt (about 37 packages, mostly small DPDK libraries) and disables the `suricata` system service so only NetShield-managed instances run. Suricata has no AppArmor profile on this system, so it runs in the lab directly. `tests/lab/test_ids.sh` needs it.
+It installs `suricata` and `suricata-update` with apt (about 37 packages, mostly small DPDK libraries) and disables the `suricata` system service so only NetShield-managed instances run. Suricata has no AppArmor profile on this system, so it runs in the lab directly. `tests/lab/test_ids.sh` and `tests/lab/test_corr.sh` need it.
 
 ## Use
 

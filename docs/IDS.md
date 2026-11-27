@@ -6,7 +6,7 @@ Lab-validated against a real Suricata 8.0.3. `netshieldctl ids ...`, configured 
 
 - Suricata reads copies of packets from the gateway's LAN interface (`af-packet`, `host-mode: sniffer-only`). It sits on the LAN side so alerts carry the real client address, not the post-NAT gateway address.
 - The generated configuration has no `copy-mode`, no NFQUEUE and no inline settings. Unit tests and the lab test both assert this, and also that the sensor's command line has no queue option and the gateway firewall has no queue verdict.
-- Payload and packet logging are disabled, and the event parser never reads those fields even if they appear.
+- Payload and packet logging are disabled, and the event parser never reads those fields even if they appear. From phase 6 the sensor also writes `dns`, `tls` and `flow` metadata records (names, addresses, byte counts, no content) for the correlation layer; the alert ingestor ignores them.
 - Traffic keeps flowing the same whether the sensor runs, fails or is stopped (checked).
 
 ## Rules
