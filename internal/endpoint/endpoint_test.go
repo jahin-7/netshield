@@ -275,7 +275,10 @@ func TestHealthAndStale(t *testing.T) {
 func TestFileIngestOffsetsPartialLinesAndTruncation(t *testing.T) {
 	e := newEnv(t)
 	handleAll(t, e)
+	now := e.clock
+	e.clock = time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC) // approved before the sample alerts happened
 	e.s.Approve("001", macLan2, "rashid", "ok")
+	e.clock = now
 	e.s.DB.db.Exec(`DELETE FROM events`)
 	lines := alertLines(t)
 	path := filepath.Join(t.TempDir(), "alerts.json")
@@ -624,5 +627,98 @@ func TestWazuhIntegrationScriptInteroperates(t *testing.T) {
 	}
 	if err := run(alert); err == nil {
 		t.Error("missing arguments accepted")
+	}
+}
+
+// The receiver and the CLI are separate processes writing one database. A
+// write that meets a lock must wait, not fail: Wazuh does not retry a webhook
+// that got an error, so a failed write is a lost alert.
+func TestConcurrentProcessesDoNotLoseWrites(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "shared.db")
+	a, err := OpenDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	b, err := OpenDB(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	now := time.Now()
+	errs := make(chan error, 2)
+	for _, db := range []*DB{a, b} {
+		go func(db *DB) {
+			for i := 0; i < 300; i++ {
+				if err := db.Audit(now, "w", "e", "001", i); err != nil {
+					errs <- err
+					return
+				}
+			}
+			errs <- nil
+		}(db)
+	}
+	for i := 0; i < 2; i++ {
+		if err := <-errs; err != nil {
+			t.Fatalf("a write failed while another process held the lock: %v", err)
+		}
+	}
+	if log, _ := a.AuditLog(1000); len(log) != 600 {
+		t.Errorf("%d audit rows, want 600", len(log))
+	}
+}
+
+func TestBackfillDoesNotStoreWhatPredatesConsent(t *testing.T) {
+	e := newEnv(t)
+	handleAll(t, e) // agents seen, nothing approved
+	e.clock = time.Date(2026, 11, 27, 10, 16, 30, 0, time.UTC)
+	if err := e.s.Approve("001", macLan2, "rashid", "ok"); err != nil {
+		t.Fatal(err)
+	}
+	// alerts-sample.json: the first is at 10:15:30 (before approval), the second at 10:16:02 (before),
+	// so write one later alert as well.
+	lines := alertLines(t)
+	later := bytes.Replace(lines[1], []byte("10:16:02.456"), []byte("10:17:02.456"), 1)
+	later = bytes.Replace(later, []byte("1796033762.100002"), []byte("1796033762.100099"), 1)
+	path := filepath.Join(t.TempDir(), "alerts.json")
+	os.WriteFile(path, append(append(append(lines[0], '\n'), lines[1]...), append([]byte("\n"), append(later, '\n')...)...), 0o600)
+	st, n, err := e.s.IngestFile(ctx, path)
+	if err != nil || n != 3 || st != 1 {
+		t.Fatalf("stored=%d lines=%d err=%v: only the alert after consent may be stored", st, n, err)
+	}
+	if c, _ := e.s.DB.Counters(); c["dropped-before-approval"] != 2 {
+		t.Errorf("counters: %v", c)
+	}
+	// The live webhook path is real time: an alert is judged at receipt.
+	a, _ := ParseAlert(lines[0])
+	a.ID = "live.1"
+	if o, _ := e.s.Handle(a, "webhook"); o != Stored {
+		t.Errorf("a live alert after approval: %s", o)
+	}
+}
+
+// Alerts captured from a real Wazuh 4.14.11 manager during
+// tests/lab/test_endpoint.sh (a controlled change to /monitored/report.txt).
+func TestRealWazuhAlertsParse(t *testing.T) {
+	b, err := os.ReadFile("../../testdata/endpoint/real-wazuh-4.14.11-alerts.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var events []string
+	for _, l := range bytes.Split(bytes.TrimSpace(b), []byte("\n")) {
+		a, err := ParseAlert(l)
+		if err != nil {
+			t.Fatalf("a real alert did not parse: %v\n%s", err, l)
+		}
+		if a.AgentID != "001" || a.AgentName != "lan2-test" || a.Path != "/monitored/report.txt" || a.Level < 3 || !a.hasGroup([]string{"syscheck"}) || a.Time.IsZero() {
+			t.Errorf("%+v", a)
+		}
+		events = append(events, a.FIMEvent)
+		if a.FIMEvent != "deleted" && (len(a.SHA256) != 64 && a.FIMEvent == "modified") {
+			t.Errorf("modified alert without a SHA-256: %+v", a)
+		}
+	}
+	if strings.Join(events, ",") != "added,modified,deleted" {
+		t.Errorf("events = %v, want the controlled added, modified, deleted", events)
 	}
 }

@@ -25,6 +25,7 @@ test-lab:
 	tests/lab/test_corr.sh
 	tests/lab/test_response.sh
 	tests/lab/test_scan.sh
+	tests/lab/test_endpoint.sh
 
 bench-qos:
 	tests/lab/bench_qos.sh

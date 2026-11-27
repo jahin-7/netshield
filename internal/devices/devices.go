@@ -47,7 +47,7 @@ type Store struct{ db *sql.DB }
 
 // Open opens (creating if needed) the inventory database at path.
 func Open(path string) (*Store, error) {
-	db, err := sql.Open("sqlite", path)
+	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, err
 	}

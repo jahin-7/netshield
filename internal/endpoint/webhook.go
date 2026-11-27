@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -93,8 +94,12 @@ func (r *Receiver) alert(w http.ResponseWriter, req *http.Request) {
 	}
 	out, err := r.Svc.Handle(a, "webhook")
 	if err != nil {
+		log.Printf("endpoint: could not process alert %s from agent %s: %v (run `endpoint ingest` on the manager's alerts.json to backfill)", a.ID, a.AgentID, err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not process the alert"})
 		return
+	}
+	if out != Filtered && out != Manager {
+		log.Printf("endpoint: alert %s agent %s rule %s: %s", a.ID, a.AgentID, a.RuleID, out)
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"outcome": string(out)})
 }

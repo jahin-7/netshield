@@ -16,7 +16,7 @@ type DB struct{ db *sql.DB }
 
 // OpenDB opens or creates the DNS database.
 func OpenDB(path string) (*DB, error) {
-	db, err := sql.Open("sqlite", path)
+	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
 	if err != nil {
 		return nil, err
 	}

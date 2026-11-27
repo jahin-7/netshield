@@ -49,6 +49,7 @@ const (
 	Identity   Outcome = "dropped-identity-changed"
 	Revoked    Outcome = "dropped-revoked"
 	Manager    Outcome = "ignored-manager"
+	Before     Outcome = "dropped-before-approval" // a backfilled alert older than the owner's consent
 )
 
 // Handle applies the policy to one alert. Only approved agents' alerts that
@@ -78,6 +79,11 @@ func (s *Service) Handle(a *Alert, source string) (Outcome, error) {
 		// An id reused by a differently named agent is a different machine.
 		_ = s.DB.Audit(now, "system", "agent-identity-changed", a.AgentID, map[string]string{"approved_name": ag.ApprovedName, "name": a.AgentName})
 		return Identity, s.DB.Count("dropped-identity-changed")
+	}
+	if source == "file" && a.Time.Before(ag.ApprovedAt) {
+		// Consent applies from the moment it was given: reading an old alerts
+		// file must not store what happened before then.
+		return Before, s.DB.Count("dropped-before-approval")
 	}
 	if a.Level < s.Cfg.MinLevel || !a.hasGroup(s.Cfg.Groups) {
 		return Filtered, s.DB.Count("filtered")
