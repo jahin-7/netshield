@@ -50,6 +50,14 @@ func (s *Service) path(loc, id string) string { return filepath.Join(s.Dir, loc,
 // directory that is a symlink, or that others can enter, is an error: the
 // quarantine must not be reachable from anywhere else.
 func (s *Service) Init() error {
+	if s.Cfg.RequireNoExec {
+		if err := os.MkdirAll(s.Dir, 0o700); err != nil {
+			return err
+		}
+		if err := checkNoExecProc(s.Dir); err != nil {
+			return fmt.Errorf("refusing to start: %w", err)
+		}
+	}
 	for _, d := range []string{"", "staging", LocClean, LocQuarantine, LocUnscanned, LocReleased, "run"} {
 		p := filepath.Join(s.Dir, d)
 		if err := os.MkdirAll(p, 0o700); err != nil {

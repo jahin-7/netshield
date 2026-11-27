@@ -10,14 +10,17 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 )
 
 // Config is the scanning service configuration.
 type Config struct {
 	Version        int      `json:"version"`
-	MaxBytes       int64    `json:"max_bytes"`       // largest accepted upload
-	RatePerMinute  int      `json:"rate_per_minute"` // accepted or rejected uploads per minute, all clients
-	TimeoutSeconds int      `json:"timeout_seconds"` // per-scan time limit
+	DataDir        string   `json:"data_dir,omitempty"` // where all scan data lives; default <state-dir>/scan
+	RequireNoExec  bool     `json:"require_noexec"`     // refuse to start unless DataDir is on a noexec,nosuid,nodev mount
+	MaxBytes       int64    `json:"max_bytes"`          // largest accepted upload
+	RatePerMinute  int      `json:"rate_per_minute"`    // accepted or rejected uploads per minute, all clients
+	TimeoutSeconds int      `json:"timeout_seconds"`    // per-scan time limit
 	MaxConcurrent  int      `json:"max_concurrent"`
 	Listen         string   `json:"listen"` // loopback host:port for the HTTP endpoint
 	RejectTypes    []string `json:"reject_types,omitempty"`
@@ -61,6 +64,12 @@ func LoadConfig(path string) (*Config, error) {
 func (c *Config) Validate() error {
 	if c.Version != 1 {
 		return fmt.Errorf("unsupported scan config version %d", c.Version)
+	}
+	if c.RequireNoExec && !filepath.IsAbs(c.DataDir) {
+		return fmt.Errorf("require_noexec needs data_dir to be an absolute path: the store must be on a known mount")
+	}
+	if c.DataDir != "" && !filepath.IsAbs(c.DataDir) {
+		return fmt.Errorf("data_dir %q must be absolute", c.DataDir)
 	}
 	if c.MaxBytes < 1024 || c.MaxBytes > 1<<30 {
 		return fmt.Errorf("max_bytes %d out of range 1024..1073741824", c.MaxBytes)

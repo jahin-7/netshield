@@ -43,7 +43,15 @@ Zeek is not in Ubuntu's repositories. The script adds the Zeek project's own rep
 sudo /home/jahin7/netshield/scripts/setup/root-setup-scan.sh
 ```
 
-Installs `clamav`, `clamav-daemon`, `clamav-freshclam` and `yara`, disables the packaged `clamav-daemon` service (NetShield runs its own unprivileged, on-demand clamd), downloads the signature database once and leaves the updater service running. `tests/lab/test_scan.sh` needs it and uses no namespace.
+Installs `clamav`, `clamav-daemon`, `clamav-freshclam` and `yara`, disables the packaged `clamav-daemon` service (NetShield runs its own unprivileged, on-demand clamd), downloads the signature database once and leaves the updater service running. 
+Two more root steps make the store `noexec` and let the AppArmor-confined clamd use it:
+
+```
+sudo /home/jahin7/netshield/scripts/setup/root-setup-scan-mount.sh
+sudo /home/jahin7/netshield/scripts/setup/root-setup-scan-apparmor.sh
+```
+
+`tests/lab/test_scan.sh` needs all three and uses no namespace.
 
 ## Response phase
 

@@ -573,3 +573,65 @@ func TestHTTPEndpoint(t *testing.T) {
 }
 
 func jsonDecode(r io.Reader, v any) error { return json.NewDecoder(r).Decode(v) }
+
+func TestCheckNoExec(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "store with space")
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	real, _ := filepath.EvalSymlinks(dir)
+	esc := strings.ReplaceAll(real, " ", `\040`)
+	line := func(mp, opts string) string {
+		return "40 22 259:2 / " + mp + " " + opts + " shared:1 - ext4 /dev/x rw\n"
+	}
+	rootMount := "22 1 259:2 / / rw,relatime shared:1 - ext4 /dev/x rw\n"
+	cases := map[string]struct {
+		info string
+		ok   bool
+	}{
+		"own noexec,nosuid,nodev mount":       {rootMount + line(esc, "rw,nosuid,nodev,noexec,relatime"), true},
+		"mount lacks noexec":                  {rootMount + line(esc, "rw,nosuid,nodev,relatime"), false},
+		"mount lacks nosuid":                  {rootMount + line(esc, "rw,nodev,noexec"), false},
+		"only the root mount":                 {rootMount, false},
+		"inside a noexec mount (inherits it)": {rootMount + line(filepath.Dir(real), "rw,nosuid,nodev,noexec"), true},
+		"longest mount wins":                  {line(filepath.Dir(real), "rw,nosuid,nodev,noexec") + line(esc, "rw,relatime"), false},
+	}
+	for name, c := range cases {
+		if err := CheckNoExec(real, strings.NewReader(c.info)); (err == nil) != c.ok {
+			t.Errorf("%s: err=%v, want ok=%v", name, err, c.ok)
+		}
+	}
+	if err := CheckNoExec(filepath.Join(root, "missing"), strings.NewReader(rootMount)); err == nil {
+		t.Error("missing directory accepted")
+	}
+}
+
+func TestRequireNoExecNeedsAbsoluteDataDir(t *testing.T) {
+	c := testConfig()
+	c.RequireNoExec = true
+	if c.Validate() == nil {
+		t.Error("require_noexec without data_dir accepted")
+	}
+	c.DataDir = "relative/dir"
+	if c.Validate() == nil {
+		t.Error("relative data_dir accepted")
+	}
+	c.DataDir = "/var/lib/netshield/scan"
+	if err := c.Validate(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestInitRefusesAStoreThatIsNotNoExec(t *testing.T) {
+	_, clam := newFakeClamd(t)
+	cfg := testConfig()
+	cfg.RequireNoExec = true
+	db, _ := OpenDB(filepath.Join(t.TempDir(), "s.db"))
+	defer db.Close()
+	s := &Service{Cfg: cfg, DB: db, Dir: filepath.Join(t.TempDir(), "scan"), Clam: clam}
+	err := s.Init()
+	if err == nil || !strings.Contains(err.Error(), "refusing to start") {
+		t.Fatalf("a plain directory was accepted as a noexec store: %v", err)
+	}
+}

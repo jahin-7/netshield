@@ -43,6 +43,9 @@ func (a *app) scanOpen() (*scanEnv, error) {
 		return nil, err
 	}
 	dir := filepath.Join(a.stateDir, "scan")
+	if cfg.DataDir != "" {
+		dir = cfg.DataDir
+	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
