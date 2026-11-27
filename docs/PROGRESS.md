@@ -13,7 +13,7 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 5 | Suricata passive IDS | done in the lab with a real Suricata; see docs/IDS.md |
 | 6 | Metadata and event correlation | done in the lab with real Suricata and real Zeek; see docs/CORRELATION.md |
 | 7 | Firewall response and quarantine | done in the lab with a real nftables; see docs/RESPONSE.md |
-| 8 | File scanning | not started |
+| 8 | File scanning | done with a real ClamAV and YARA; see docs/SCANNING.md |
 | 9 | Endpoint telemetry (Wazuh, hosted off this machine) | not started |
 | 10 | Dashboard | not started |
 | 10.5 | Always-on server, remote access, reports, alerts | not started |
@@ -23,4 +23,4 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 ## Next step
 
-Owner approves the Phase 8 plan (controlled file scanning and quarantine).
+Owner approves the Phase 9 plan (endpoint telemetry; the Wazuh manager is hosted off this machine).

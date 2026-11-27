@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "max_bytes": 26214400,
+  "rate_per_minute": 30,
+  "timeout_seconds": 120,
+  "max_concurrent": 2,
+  "listen": "127.0.0.1:8099",
+  "engine": {
+    "binary": "/usr/sbin/clamd",
+    "database_dir": "/var/lib/clamav",
+    "autostart": true,
+    "idle_stop_seconds": 300,
+    "start_seconds": 240
+  }
+}
