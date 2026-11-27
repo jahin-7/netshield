@@ -279,7 +279,7 @@ func reasonPts(f *Finding, rule string) (int, bool) {
 
 func TestScoreAlertOnly(t *testing.T) {
 	e, _ := engine(t, nil, nil)
-	f, _ := e.Score(alert(1, "10.99.1.11", "10.99.100.1", "medium", 1), nil)
+	f, _ := e.Score(alert(1, "10.99.1.11", "10.99.100.1", "medium", 1), nil, 1)
 	if f.Score != 25 || f.Level != "low" || f.Confidence != ConfAlertOnly {
 		t.Fatalf("%+v", f)
 	}
@@ -299,7 +299,7 @@ func TestScoreCorroboration(t *testing.T) {
 	}, 1, t0); err != nil {
 		t.Fatal(err)
 	}
-	f, err := e.Score(alert(1, "10.99.1.11", "10.99.100.1", "high", 6), []string{"10.99.1.11", "10.99.1.12"})
+	f, err := e.Score(alert(1, "10.99.1.11", "10.99.100.1", "high", 6), []string{"10.99.1.11", "10.99.1.12"}, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,8 +326,8 @@ func TestBenignUpdateLowersScore(t *testing.T) {
 	if err := in.write("k", []pending{{rec: dnsRec}}, 1, t0); err != nil {
 		t.Fatal(err)
 	}
-	base, _ := e.Score(alert(1, "10.99.1.11", "10.99.100.9", "high", 1), nil)
-	upd, _ := e.Score(alert(2, "10.99.1.11", "10.99.100.1", "high", 1), nil)
+	base, _ := e.Score(alert(1, "10.99.1.11", "10.99.100.9", "high", 1), nil, 1)
+	upd, _ := e.Score(alert(2, "10.99.1.11", "10.99.100.1", "high", 1), nil, 1)
 	if p, ok := reasonPts(upd, "benign-update-host"); !ok || p >= 0 {
 		t.Fatalf("benign rule missing: %+v", upd.Reasons)
 	}
@@ -347,7 +347,7 @@ func TestNATAndGatewayAmbiguity(t *testing.T) {
 	for _, dev := range []string{"", "10.99.1.1"} {
 		a := alert(1, dev, "10.99.100.1", "high", 20)
 		a.DeviceIP = dev
-		f, _ := e.Score(a, []string{"10.99.1.11", "10.99.1.12"})
+		f, _ := e.Score(a, []string{"10.99.1.11", "10.99.1.12"}, 5)
 		if f.Attribution != "ambiguous" || f.Confidence != ConfAmbiguous || f.DeviceIP != "" {
 			t.Fatalf("device %q: %+v", dev, f)
 		}
@@ -367,8 +367,8 @@ func TestSkewWindowCorrelation(t *testing.T) {
 	if err := in.write("k", []pending{mk(-90*time.Second, "10.99.100.1"), mk(-200*time.Second, "10.99.100.2")}, 1, t0); err != nil {
 		t.Fatal(err)
 	}
-	near, _ := e.Score(alert(1, "10.99.1.11", "10.99.100.1", "low", 1), nil)
-	far, _ := e.Score(alert(2, "10.99.1.11", "10.99.100.2", "low", 1), nil)
+	near, _ := e.Score(alert(1, "10.99.1.11", "10.99.100.1", "low", 1), nil, 1)
+	far, _ := e.Score(alert(2, "10.99.1.11", "10.99.100.2", "low", 1), nil, 1)
 	if _, ok := reasonPts(near, "dns-explains-connection"); !ok {
 		t.Errorf("in-window DNS not used: %+v", near.Reasons)
 	}
@@ -425,5 +425,50 @@ func TestPrune(t *testing.T) {
 	}
 	if n, err := in.DB.PruneMeta(t0, 90); err != nil || n != 1 {
 		t.Fatalf("pruned %d, %v", n, err)
+	}
+}
+
+func TestInboundAlertsSkipLookupRules(t *testing.T) {
+	// An external host attacks a LAN server: no DNS lookup by the server is expected.
+	dns := fakeDNS{{TS: t0.Unix() - 5, ClientIP: "10.99.1.11", QName: "x.example", QType: "A", Decision: "allowed"}}
+	e, in := engine(t, nil, dns)
+	if err := in.write("k", []pending{{rec: &Rec{Kind: KindConn, Source: SourceZeek, TS: t0.UnixMilli() - 1000, SrcIP: "10.99.100.9", DstIP: "10.99.1.11",
+		DstPort: 80, Proto: "tcp", OrigBytes: 100, RespBytes: 5 << 20}}}, 1, t0); err != nil {
+		t.Fatal(err)
+	}
+	a := alert(1, "10.99.1.11", "10.99.100.9", "high", 1)
+	a.SrcIP, a.DstIP = "10.99.100.9", "10.99.1.11"
+	f, _ := e.Score(a, nil, 4)
+	if _, ok := reasonPts(f, "direct-ip-connection"); ok {
+		t.Errorf("direct-IP rule applied to an inbound connection: %+v", f.Reasons)
+	}
+	if _, ok := reasonPts(f, "inbound-initiated"); !ok {
+		t.Error("inbound case not stated")
+	}
+	if p, ok := reasonPts(f, "large-upload"); !ok || p <= 0 {
+		t.Errorf("data the server sent back to the attacker was not counted: %+v", f.Reasons)
+	}
+	if p, ok := reasonPts(f, "persistent-remote"); !ok || p != 15 || f.Confidence != ConfCorroborated {
+		t.Errorf("persistent remote: %+v %s", f.Reasons, f.Confidence)
+	}
+	// Two signatures from one remote is not yet persistence.
+	f2, _ := e.Score(a, nil, 2)
+	if _, ok := reasonPts(f2, "persistent-remote"); ok {
+		t.Error("persistence fired on two signatures")
+	}
+}
+
+func TestAttackResponseCategory(t *testing.T) {
+	e, _ := engine(t, nil, nil)
+	a := alert(1, "10.99.1.11", "10.99.100.1", "medium", 1)
+	a.Signature = "ET ATTACK_RESPONSE Output of id command from HTTP server"
+	f, _ := e.Score(a, nil, 1)
+	plain, _ := e.Score(alert(2, "10.99.1.11", "10.99.100.1", "medium", 1), nil, 1)
+	if p, ok := reasonPts(f, "attack-response"); !ok || p != 25 || f.Score != plain.Score+25 || f.Confidence != ConfCorroborated {
+		t.Fatalf("%+v vs %+v", f, plain)
+	}
+	a.Signature = "ET INFO something about ATTACK_RESPONSE"
+	if f, _ := e.Score(a, nil, 1); f.Score != plain.Score {
+		t.Error("rule matched outside the category field")
 	}
 }

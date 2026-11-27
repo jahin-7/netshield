@@ -19,15 +19,18 @@ Each IDS alert gets a score from 0 to 100 and a label (high 70+, medium 40+, low
 | alert-severity | +40 / +25 / +10 | IDS severity high / medium / low |
 | alert-repeated | +10 | the deduplicated alert occurred 5 or more times |
 | dns-blocked-recently | +20 | the device looked up a domain the DNS filter blocks, within the window |
-| direct-ip-connection | +10 | the device's DNS was visible but the remote address was never looked up |
+| direct-ip-connection | +10 | the device started the connection, its DNS was visible, but the remote address was never looked up |
+| inbound-initiated | 0 | the remote host connected to the device, so lookup-based rules do not apply |
+| attack-response | +25 | the signature is in the ET/GPL ATTACK_RESPONSE category (traffic that looks like the result of a successful attack) |
+| persistent-remote | +15 | one remote host raised three or more distinct signatures against the device in the window |
 | no-dns-visibility | 0 | no DNS data for the device in the window; stated, not guessed |
 | dns-explains-connection | -5 | the remote address came from a normal lookup |
 | benign-update-host | -25 | the remote host was reached via a configured update domain |
-| large-upload | +15 | at least `large_upload_bytes` sent to the remote host in the window |
+| large-upload | +15 | at least `large_upload_bytes` went from the device to the remote host in the window |
 | widespread | +10 | the same signature fired for two or more devices in the window |
 | ambiguous-attribution / cap | 0 / cap 50 | the device cannot be named (see below) |
 
-Confidence is **corroborated** when independent context (a blocked lookup or a large upload) supports the alert, **alert-only** when only the alert exists, and **ambiguous** when attribution failed. A benign-host match or a widespread signature never counts as corroboration. Findings are always stored; a low score hides nothing.
+Confidence is **corroborated** when independent context (a blocked lookup, a large upload, a persistent remote or an attack-response signature) supports the alert, **alert-only** when only the alert exists, and **ambiguous** when attribution failed. A benign-host match or a widespread signature never counts as corroboration. Findings are always stored; a low score hides nothing.
 
 ## Hard cases
 
@@ -43,7 +46,7 @@ Real Suricata metadata flowed from three lab devices: a device that resolved an 
 
 - Zeek `ssl.log` parsing is tested on a fixture only; the lab has no TLS traffic.
 - Zeek uses about 256 MB resident when idle with default scripts; with Suricata (456 MB with ET Open) and Unbound (10 MB) that is about 720 MB before traffic load, which fits the budget. Not yet measured under sustained load.
-- Scores are heuristics with fixed weights; they have not been tuned on real household traffic.
+- Scores are heuristics with fixed weights. They were checked against public captures (see `docs/DATASETS.md`) but not tuned on real household traffic, and no finding reaches the high band on that data.
 - Suricata flow records appear only after the flow ends or times out, so findings for live connections lag by up to about 15 s.
 - The blocked-lookup fixture in the lab test is injected into the DNS log; the full chain with Unbound running is covered by the separate DNS tests.
 - Device names still come from the IDS configuration list.

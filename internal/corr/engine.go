@@ -92,14 +92,26 @@ func (e *Engine) Run(now time.Time) ([]Finding, error) {
 			}
 		}
 	}
+	// Distinct signatures one remote host raised against one device in the same window.
+	pairKey := func(a ids.StoredEvent) string { return a.DeviceIP + "|" + e.remoteOf(a) }
+	groups := map[string][]ids.StoredEvent{}
+	for _, a := range alerts {
+		groups[pairKey(a)] = append(groups[pairKey(a)], a)
+	}
 	var out []Finding
 	for _, a := range alerts {
+		remoteSigs := map[int64]bool{}
+		for _, b := range groups[pairKey(a)] {
+			if b.Time <= a.LastTime+win && b.LastTime >= a.Time-win {
+				remoteSigs[b.SID] = true
+			}
+		}
 		peers := make([]string, 0, len(byDev[a.SID]))
 		for ip := range byDev[a.SID] {
 			peers = append(peers, ip)
 		}
 		sort.Strings(peers)
-		f, err := e.Score(a, peers)
+		f, err := e.Score(a, peers, len(remoteSigs))
 		if err != nil {
 			return nil, err
 		}
@@ -111,9 +123,17 @@ func (e *Engine) Run(now time.Time) ([]Finding, error) {
 	return out, nil
 }
 
+func (e *Engine) remoteOf(a ids.StoredEvent) string {
+	if ip, _ := netip.ParseAddr(a.DstIP); e.LAN.Contains(ip) {
+		return a.SrcIP
+	}
+	return a.DstIP
+}
+
 // Score applies the deterministic rules to one alert. peers lists the devices
-// that raised the same signature in the same window.
-func (e *Engine) Score(a ids.StoredEvent, peers []string) (*Finding, error) {
+// that raised the same signature in the same window; remoteSigs is how many
+// distinct signatures the same remote host raised against this device.
+func (e *Engine) Score(a ids.StoredEvent, peers []string, remoteSigs int) (*Finding, error) {
 	f := &Finding{AlertID: a.ID, TS: a.Time, LastTS: a.LastTime, DeviceIP: a.DeviceIP, DeviceName: a.DeviceName,
 		SID: a.SID, Signature: a.Signature, Attribution: "device"}
 	add := func(rule string, pts int, detail string) {
@@ -121,15 +141,15 @@ func (e *Engine) Score(a ids.StoredEvent, peers []string) (*Finding, error) {
 		f.Score += pts
 	}
 	add("alert-severity", severityPoints(a.Level), fmt.Sprintf("IDS rated the alert %s (severity %d)", a.Level, a.Severity))
+	if strings.Contains(a.Signature, " ATTACK_RESPONSE ") {
+		add("attack-response", 25, "the signature is in the ATTACK_RESPONSE category: traffic that looks like the result of a successful attack")
+	}
 	if a.Count >= 5 {
 		add("alert-repeated", 10, fmt.Sprintf("the alert repeated %d times", a.Count))
 	}
 
 	ambiguous := a.DeviceIP == "" || a.DeviceIP == e.Gateway.String()
-	remote := a.DstIP
-	if ip, _ := netip.ParseAddr(a.DstIP); e.LAN.Contains(ip) {
-		remote = a.SrcIP
-	}
+	remote := e.remoteOf(a)
 	if ambiguous {
 		f.Attribution = "ambiguous"
 		f.DeviceIP = ""
@@ -138,6 +158,10 @@ func (e *Engine) Score(a ids.StoredEvent, peers []string) (*Finding, error) {
 		return nil, err
 	}
 
+	if remoteSigs >= 3 && !ambiguous {
+		add("persistent-remote", 15, fmt.Sprintf("%s raised %d distinct signatures against this device in the window", remote, remoteSigs))
+		f.Evidence = append(f.Evidence, Evidence{Source: "ids", Summary: fmt.Sprintf("%d distinct signatures from %s", remoteSigs, remote)})
+	}
 	if len(peers) >= 2 {
 		add("widespread", 10, fmt.Sprintf("the same signature fired for %d devices (%s) in the same window", len(peers), strings.Join(peers, ", ")))
 		f.Evidence = append(f.Evidence, Evidence{Source: "ids", Summary: "peers: " + strings.Join(peers, ", ")})
@@ -167,7 +191,7 @@ func (e *Engine) Score(a ids.StoredEvent, peers []string) (*Finding, error) {
 func (e *Engine) corroborated(f *Finding) bool {
 	for _, r := range f.Reasons {
 		switch r.Rule {
-		case "dns-blocked-recently", "large-upload":
+		case "dns-blocked-recently", "large-upload", "persistent-remote", "attack-response":
 			if r.Points > 0 {
 				return true
 			}
@@ -224,7 +248,10 @@ func (e *Engine) deviceContext(f *Finding, a ids.StoredEvent, remote string, add
 		}
 	}
 
+	outbound := a.SrcIP == a.DeviceIP // the device started the connection
 	switch {
+	case !outbound:
+		add("inbound-initiated", 0, fmt.Sprintf("%s connected to the device, so lookup-based rules do not apply", remote))
 	case explained != "":
 		if d := e.benign(explained); d != "" {
 			add("benign-update-host", -25, fmt.Sprintf("the remote host %s was reached via %s, a configured update domain (%s)", remote, explained, d))
@@ -244,8 +271,18 @@ func (e *Engine) deviceContext(f *Finding, a ids.StoredEvent, remote string, add
 	var up int64
 	var upID int64
 	for _, r := range recs {
-		if r.Kind == KindConn && r.DstIP == remote && r.OrigBytes > up {
-			up, upID = r.OrigBytes, r.ID
+		if r.Kind != KindConn {
+			continue
+		}
+		sent := int64(-1) // bytes the device sent to the remote host
+		switch {
+		case r.SrcIP == a.DeviceIP && r.DstIP == remote:
+			sent = r.OrigBytes
+		case r.DstIP == a.DeviceIP && r.SrcIP == remote:
+			sent = r.RespBytes
+		}
+		if sent > up {
+			up, upID = sent, r.ID
 		}
 	}
 	if up >= e.Cfg.LargeUploadBytes {
