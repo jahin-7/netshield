@@ -1,8 +1,14 @@
-.PHONY: check hooks build test test-go test-lab bench-qos lab-up lab-down
+.PHONY: check hooks build web web-audit test test-go test-lab bench-qos lab-up lab-down
 
 build:
 	go build -o bin/netshieldd ./cmd/netshieldd
 	go build -o bin/netshieldctl ./cmd/netshieldctl
+
+web:
+	cd apps/dashboard && npm ci --no-audit --no-fund && npm run build
+
+web-audit:
+	cd apps/dashboard && npm audit --audit-level=low
 
 check:
 	scripts/check.sh
@@ -26,6 +32,7 @@ test-lab:
 	tests/lab/test_response.sh
 	tests/lab/test_scan.sh
 	tests/lab/test_endpoint.sh
+	tests/lab/test_dashboard.sh
 
 bench-qos:
 	tests/lab/bench_qos.sh

@@ -61,6 +61,10 @@ sudo /home/jahin7/netshield/scripts/setup/root-setup-podman.sh
 
 Installs rootless podman with `slirp4netns`, `passt` and `uidmap`, and enables no system service. `tests/lab/test_endpoint.sh` then builds two images from Wazuh's own apt repository (`tests/lab/wazuh/Dockerfile`, 1.4 GB for the manager, first run only, needs the network) and runs a real Wazuh 4.14.11 manager and agent in one pod as your user. The Wazuh repository key's fingerprint is printed during the build (at the time of writing: `0DCF CA55 47B1 9D2A 6099 5060 96B3 EE5F 2911 1145`, "Wazuh Signing Key", expiring 2027-05-15); compare it with Wazuh's documentation. Remove everything with `podman pod rm -f nsl-wazuh; podman rmi nsl-wazuh-manager nsl-wazuh-agent`.
 
+## Dashboard phase
+
+Needs Node and npm (already present) and the scan setup above for the scanner checks. `tests/lab/test_dashboard.sh` builds the dashboard (`npm ci`, `npm run build` in `apps/dashboard`) and runs the real server and a scripted client in the lab; it needs no new system package. Frontend dependencies are pinned in `apps/dashboard/package-lock.json`; `make web-audit` runs `npm audit`.
+
 ## Response phase
 
 `tests/lab/test_response.sh` needs no extra packages. `scripts/recovery/release-all.sh` is the standalone recovery script (root, only deletes the `netshield_resp` table); the test runs it inside the lab.

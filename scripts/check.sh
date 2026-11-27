@@ -26,6 +26,17 @@ else
   echo "skip: no Go module yet"
 fi
 
+if [ -f apps/dashboard/package.json ] && have npm; then
+  if [ -d apps/dashboard/node_modules ]; then
+    run npm --prefix apps/dashboard run --silent typecheck
+    run npm --prefix apps/dashboard test --silent
+  else
+    echo "skip: dashboard dependencies not installed (npm ci in apps/dashboard)"
+  fi
+else
+  echo "skip: npm not installed or no dashboard"
+fi
+
 if have gitleaks; then
   run gitleaks detect --no-banner --redact
 else

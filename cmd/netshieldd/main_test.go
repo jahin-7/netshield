@@ -26,3 +26,23 @@ func TestRunBadFlag(t *testing.T) {
 		t.Fatalf("exit code %d, want 2", code)
 	}
 }
+
+func TestServeRejectsFlagsAfterTheCommand(t *testing.T) {
+	f, err := os.CreateTemp(t.TempDir(), "out")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	// A trailing --listen would otherwise be ignored and the default address used.
+	if code := run([]string{"-state-dir", t.TempDir(), "serve", "--listen", "0.0.0.0:1"}, f); code != 2 {
+		t.Fatalf("exit code %d, want 2", code)
+	}
+}
+
+func TestLoopbackOnly(t *testing.T) {
+	for addr, ok := range map[string]bool{"127.0.0.1:8480": true, "[::1]:8480": true, "localhost:1": true, "0.0.0.0:8480": false, "10.99.1.1:8480": false, ":8480": false, "[::]:8480": false, "192.168.1.5:80": false} {
+		if got := loopbackOnly(addr) == nil; got != ok {
+			t.Errorf("%s: allowed=%v, want %v", addr, got, ok)
+		}
+	}
+}

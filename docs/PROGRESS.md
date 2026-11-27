@@ -15,7 +15,7 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 7 | Firewall response and quarantine | done in the lab with a real nftables; see docs/RESPONSE.md |
 | 8 | File scanning | done with a real ClamAV and YARA; see docs/SCANNING.md |
 | 9 | Endpoint telemetry (Wazuh, hosted off this machine) | done with a real Wazuh 4.14.11 manager and agent in rootless podman; see docs/ENDPOINT.md |
-| 10 | Dashboard | not started |
+| 10 | Dashboard | done in the lab with the real stack (108 checks); no real-browser run yet; see docs/DASHBOARD.md |
 | 10.5 | Always-on server, remote access, reports, alerts | not started |
 | 11 | Hardening | not started |
 | 12 | Physical deployment (stages 2 and 3) | not started |
@@ -23,4 +23,4 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 ## Next step
 
-Owner approves the Phase 10 plan (dashboard and mobile-friendly administration).
+Owner reviews the dashboard in a real browser (including a phone), then approves the Phase 10.5 plan (always-on server, remote access, reports, notifications).
