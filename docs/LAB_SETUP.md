@@ -37,6 +37,10 @@ sudo scripts/setup/root-setup-zeek.sh --uninstall
 
 Zeek is not in Ubuntu's repositories. The script adds the Zeek project's own repository (openSUSE build service, which does serve Ubuntu 26.04) with a dedicated keyring trusted only for that repository, then installs `zeek-lts-core` (about 55 MB under `/opt/zeek`, no service). The risk is trusting a third-party repository as root; the script prints the key fingerprint for you to check. `tests/lab/test_corr.sh` uses it when present.
 
+## Response phase
+
+`tests/lab/test_response.sh` needs no extra packages. `scripts/recovery/release-all.sh` is the standalone recovery script (root, only deletes the `netshield_resp` table); the test runs it inside the lab.
+
 ## Use
 
 ```

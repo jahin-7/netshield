@@ -12,7 +12,7 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 4 | DNS threat protection | done in the lab with a real Unbound; see docs/DNS.md |
 | 5 | Suricata passive IDS | done in the lab with a real Suricata; see docs/IDS.md |
 | 6 | Metadata and event correlation | done in the lab with real Suricata and real Zeek; see docs/CORRELATION.md |
-| 7 | Firewall response and quarantine | not started |
+| 7 | Firewall response and quarantine | done in the lab with a real nftables; see docs/RESPONSE.md |
 | 8 | File scanning | not started |
 | 9 | Endpoint telemetry (Wazuh, hosted off this machine) | not started |
 | 10 | Dashboard | not started |
@@ -23,4 +23,4 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 
 ## Next step
 
-Owner approves the Phase 7 plan (firewall response and quarantine).
+Owner approves the Phase 8 plan (controlled file scanning and quarantine).

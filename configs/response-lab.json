@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "protected": ["10.99.1.11", "10.99.100.10"],
+  "default_ttl_seconds": 3600,
+  "max_ttl_seconds": 86400,
+  "max_active": 200,
+  "min_block_prefix_len": 24
+}

@@ -321,3 +321,9 @@ func (d *DB) PruneEvents(now time.Time, days int) (int64, error) {
 func (d *DB) Alerts(limit int) ([]StoredEvent, error) {
 	return d.ListEvents(EventFilter{Limit: limit})
 }
+
+// HasEvent reports whether an event with this id is stored.
+func (d *DB) HasEvent(id int64) bool {
+	var n int
+	return d.db.QueryRow(`SELECT COUNT(*) FROM ids_events WHERE id = ?`, id).Scan(&n) == nil && n > 0
+}
