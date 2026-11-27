@@ -5,7 +5,7 @@
 ## Sources
 
 - **Suricata (real, tested):** the sensor now also writes `dns`, `tls` and `flow` records to its EVE log. Only DNS responses are kept (they carry the answers and result code); flows are dated by their start. No payloads.
-- **Zeek (adapter only):** `conn.log`, `dns.log` and `ssl.log` in JSON form are read from `zeek_dir` (epoch or ISO timestamps). **Zeek is not installed and was not run.** Ubuntu does not package it; it comes from a third-party build service. The parser is tested on synthetic lines in Zeek's documented format, so real Zeek output may need small adjustments. Installing it is an optional owner-run root step, to be preceded by a RAM measurement (D-019, D-025).
+- **Zeek (real, tested):** Zeek 9.0.1 (LTS, from the Zeek project's own repository via `scripts/setup/root-setup-zeek.sh`) runs in the lab on the LAN interface with JSON logs. `conn.log`, `dns.log` and `ssl.log` are read from `zeek_dir` (epoch or ISO timestamps). The lab test watches the same traffic with Suricata and Zeek, ingests both and checks that they agree (clock skew near zero). Zeek's `ssl.log` was not exercised because the lab has no TLS traffic. The repository's signing key expires 2026-12-02; refresh it before then to keep upgrading.
 - **DNS filter log:** the existing Unbound decisions (blocked or allowed, with the reason).
 
 Both metadata sources become one normalised record (schema 1) with the attributed device. Each file has its own stored read position, committed with each batch, so every line is stored exactly once; partial and oversize lines are handled, a truncated log restarts. Retention follows `retention_days`.
@@ -35,13 +35,14 @@ Confidence is **corroborated** when independent context (a blocked lookup or a l
 - **NAT and attribution:** the sensor sits on the LAN side, so client addresses are real. A record or alert whose only LAN side is the gateway itself, or with no single LAN client, is marked ambiguous: no device-specific rule is applied, and the score is capped at medium.
 - **Benign updates:** configured update domains lower the score but never below zero, and the finding stays visible.
 
-## Results (`tests/lab/test_corr.sh`, 28 checks; `internal/corr` unit tests; fuzzed parsers)
+## Results (`tests/lab/test_corr.sh`, 31 checks; `internal/corr` unit tests; fuzzed parsers)
 
-Real Suricata metadata flowed from three lab devices: a device that resolved an update host scored lowest and was alert-only; one with a blocked lookup, a direct-IP connection and a 3 MB upload was corroborated and high; one with no DNS data was alert-only with the gap stated. One finding exists per unsuppressed alert, re-runs are identical, findings sort by score, `explain` prints each rule and the caveat, no payload content reaches the database, and the host network is unchanged. Synthetic Zeek lines (including a malformed one) were ingested and a 3.2 s skew was estimated.
+Real Suricata metadata flowed from three lab devices: a device that resolved an update host scored lowest and was alert-only; one with a blocked lookup, a direct-IP connection and a 3 MB upload was corroborated and high; one with no DNS data was alert-only with the gap stated. One finding exists per unsuppressed alert, re-runs are identical, findings sort by score, `explain` prints each rule and the caveat, no payload content reaches the database, and the host network is unchanged. Real Zeek logs were ingested with answers and device attribution, malformed lines were skipped, and the skew between the two sensors came out near zero. A 3.2 s skew estimate and the unit tests for correction use synthetic data.
 
 ## Limits
 
-- The Zeek adapter is validated only on fixtures.
+- Zeek `ssl.log` parsing is tested on a fixture only; the lab has no TLS traffic.
+- Zeek uses about 256 MB resident when idle with default scripts; with Suricata (456 MB with ET Open) and Unbound (10 MB) that is about 720 MB before traffic load, which fits the budget. Not yet measured under sustained load.
 - Scores are heuristics with fixed weights; they have not been tuned on real household traffic.
 - Suricata flow records appear only after the flow ends or times out, so findings for live connections lag by up to about 15 s.
 - The blocked-lookup fixture in the lab test is injected into the DNS log; the full chain with Unbound running is covered by the separate DNS tests.

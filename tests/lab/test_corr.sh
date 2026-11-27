@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Phase 6 integration tests: Suricata's real DNS, TLS and flow records are
 # ingested, correlated with its alerts and the DNS filter log, and scored into
-# explained findings. The Zeek adapter is exercised with synthetic Zeek-format
-# logs (Zeek itself is not installed). Requires scripts/setup/root-setup-ids.sh.
+# explained findings. Real Zeek (scripts/setup/root-setup-zeek.sh) watches the
+# same traffic and its logs are ingested too; the Zeek checks are skipped with a
+# note when Zeek is not installed. Requires scripts/setup/root-setup-ids.sh.
 set -uo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 lab="$root/scripts/lab"
@@ -37,7 +38,7 @@ unset LAB_PRENAT
 ns() { "$lab/lab-exec" "$@"; }
 
 IDSCFG="$S/ids.json"; CORRCFG="$S/corr.json"
-mkdir -p "$S/zeek"
+mkdir -p "$S/zeekrun"
 python3 - "$root" "$S" <<'PY'
 import json,sys
 root,s=sys.argv[1:3]
@@ -45,7 +46,7 @@ c=json.load(open(f"{root}/configs/ids-lab.json"))
 for r in c["rule_sources"]: r["path"]=f"{root}/{r['path']}"
 json.dump(c,open(f"{s}/ids.json","w"),indent=1)
 c=json.load(open(f"{root}/configs/corr-lab.json"))
-c["zeek_dir"]=f"{s}/zeek"
+c["zeek_dir"]=f"{s}/zeekrun"
 json.dump(c,open(f"{s}/corr.json","w"),indent=1)
 PY
 base() { ns gw "$B" --config "$root/configs/lab.json" --ids "$IDSCFG" --corr "$CORRCFG" --state-dir "$S" --suricata suricata "$@"; }
@@ -76,6 +77,13 @@ conf="$(ls "$S"/ids/versions/v*/suricata.yaml | tail -1)"
 check "config logs dns, tls and flow metadata but no payloads" bash -c "grep -q -- '- dns' '$conf' && grep -q -- '- tls' '$conf' && grep -q -- '- flow' '$conf' && grep -q 'payload: no' '$conf'"
 check_not "config is still passive (no inline settings)" bash -c "grep -qiE 'copy-mode|nfq' '$conf'"
 
+ZEEK=/opt/zeek/bin/zeek
+if [ -x "$ZEEK" ]; then
+  ns gw sh -c "cd '$S/zeekrun' && exec '$ZEEK' -C -i nsl-br0 LogAscii::use_json=T Log::default_logdir='$S/zeekrun'" >"$S/zeek.out" 2>&1 &
+  bg+=($!)
+  sleep 4
+fi
+
 # lan1: resolves an update host, then triggers a marker rule against it.
 ns lan1 dig +time=2 +tries=1 @10.99.100.10 archive.ubuntu.com >/dev/null
 http lan1 /netshield-ids-test
@@ -86,6 +94,12 @@ ns lan2 iperf3 -c 10.99.100.1 -n 3M >/dev/null 2>&1
 # lan3: no DNS at all, an ICMP marker; plus benign requests (several flows).
 ns lan3 ping -c 2 -W 1 -p 4e53494453544553 10.99.100.1 >/dev/null
 for p in /index.html /a /b /c /d; do http lan3 "$p"; done
+if [ -x "$ZEEK" ]; then
+  sleep 2
+  pkill -INT -x zeek; sleep 3   # Zeek flushes its logs on exit
+  check "real Zeek wrote conn and dns logs" bash -c "[ -s '$S/zeekrun/conn.log' ] && [ -s '$S/zeekrun/dns.log' ]"
+  echo "not json" >>"$S/zeekrun/conn.log"
+fi
 # Flows are logged when they time out, so poll until the expected ones arrive.
 for _ in $(seq 1 30); do
   ids ingest >/dev/null 2>&1; corr ingest >/dev/null 2>&1
@@ -162,30 +176,32 @@ import json,sys
 s=[x["score"] for x in json.load(open(sys.argv[1]))]; sys.exit(0 if s==sorted(s,reverse=True) else 1)
 PY
 
-# Zeek adapter with synthetic logs, 3.2 s ahead of Suricata, then skew estimation.
-python3 - "$S/corr/corr.db" "$S/zeek" <<'PY'
-import json,sqlite3,sys
+# Real Zeek logs, ingested by the same pass as Suricata's.
+if [ -x "$ZEEK" ]; then
+  python3 - "$S/corr/corr.db" <<'PY' && ok "real Zeek conn and dns records are stored with answers and attribution" || fail "real Zeek records missing"
+import sqlite3,sys
 c=sqlite3.connect(sys.argv[1])
-rows=c.execute("select ts,src_ip,src_port,dst_ip,dst_port,proto from meta where source='suricata' and kind='conn' and proto='tcp' and dst_port=8080 limit 8").fetchall()
-with open(sys.argv[2]+"/conn.log","w") as f:
-    for ts,s,sp,d,dp,p in rows:
-        f.write(json.dumps({"ts":(ts+3200)/1000,"uid":"C","id.orig_h":s,"id.orig_p":sp,"id.resp_h":d,"id.resp_p":dp,"proto":p,"duration":0.1,"orig_bytes":100,"resp_bytes":200,"conn_state":"SF"})+"\n")
-    f.write("this is not json\n")
-with open(sys.argv[2]+"/dns.log","w") as f:
-    f.write(json.dumps({"ts":1.0,"id.orig_h":"10.99.1.11","id.orig_p":5,"id.resp_h":"10.99.1.1","id.resp_p":53,"proto":"udp","query":"x.example","qtype_name":"A","rcode_name":"NOERROR","answers":["10.99.100.7"]})+"\n")
+n=c.execute("select count(*) from meta where source='zeek' and kind='conn' and dst_port=8080 and device_ip!=''").fetchone()[0]
+a=c.execute("select answers from meta where source='zeek' and kind='dns' and qname='archive.ubuntu.com'").fetchall()
+sys.exit(0 if n>=7 and any("10.99.100.1" in x[0] for x in a) else 1)
 PY
-zout="$(corr ingest)"
-check "Zeek logs are ingested; the malformed line is counted, not fatal" python3 - "$zout" <<'PY'
+  echo "still not json" >>"$S/zeekrun/conn.log"
+  zm="$(corr ingest)"
+  check "a malformed Zeek line is counted and skipped, not fatal" python3 - "$zm" <<'PY'
 import json,sys
-m=json.loads(sys.argv[1]); s=m["stored"]
-sys.exit(0 if s.get("zeek/conn",0)>=3 and s.get("zeek/dns",0)==1 and m["malformed"]==1 else 1)
+m=json.loads(sys.argv[1]); sys.exit(0 if m["malformed"]==1 and not m.get("stored") else 1)
 PY
-sk="$(corr skew)"
-check "skew estimate between the two sensors is about 3.2 s" python3 - "$sk" <<'PY'
+  sk="$(corr skew)"
+  check "both sensors saw the same connections on the same clock (skew near zero)" python3 - "$sk" <<'PY'
 import re,sys
 m=re.search(r"minus suricata clock: (-?\d+) ms",sys.argv[1])
-sys.exit(0 if m and 2800<=int(m.group(1))<=3600 else 1)
+sys.exit(0 if m and abs(int(m.group(1)))<1500 else 1)
 PY
+  check "Zeek reports no dropped packets" bash -c "grep -q ' 0 (0.00%) dropped' '$S/zeek.out'"
+else
+  echo "note - Zeek not installed: skipping the real Zeek checks"
+fi
+
 check "corr status summarises records and findings" bash -c "'$lab/lab-exec' gw '$B' --config '$root/configs/lab.json' --ids '$IDSCFG' --corr '$CORRCFG' --state-dir '$S' corr status | grep -q findings_by_level"
 
 check "sensor stays healthy and passive throughout" ids status

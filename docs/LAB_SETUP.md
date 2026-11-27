@@ -35,7 +35,7 @@ sudo scripts/setup/root-setup-zeek.sh
 sudo scripts/setup/root-setup-zeek.sh --uninstall
 ```
 
-Zeek is not in Ubuntu's repositories. The script adds the Zeek project's own repository (openSUSE build service, which does serve Ubuntu 26.04) with a dedicated keyring trusted only for that repository, then installs `zeek-lts-core` (about 55 MB under `/opt/zeek`, no service). The risk is trusting a third-party repository as root; the script prints the key fingerprint for you to check. Once installed, the next step is validating the Zeek adapter against real output.
+Zeek is not in Ubuntu's repositories. The script adds the Zeek project's own repository (openSUSE build service, which does serve Ubuntu 26.04) with a dedicated keyring trusted only for that repository, then installs `zeek-lts-core` (about 55 MB under `/opt/zeek`, no service). The risk is trusting a third-party repository as root; the script prints the key fingerprint for you to check. `tests/lab/test_corr.sh` uses it when present.
 
 ## Use
 
