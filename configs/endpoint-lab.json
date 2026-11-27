@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "listen": "127.0.0.1:8098",
+  "secret_file": "/var/lib/netshield/endpoint/secret",
+  "max_skew_seconds": 300,
+  "max_body_bytes": 262144,
+  "min_level": 3,
+  "groups": ["syscheck", "rootcheck", "authentication_failed", "authentication_failures"],
+  "stale_after_seconds": 900,
+  "retention_days": 90,
+  "ignore_manager_alerts": true
+}

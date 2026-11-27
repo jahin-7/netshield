@@ -1,0 +1,14 @@
+#!/bin/sh
+# Wazuh integration wrapper (the standard pattern Wazuh uses for custom-*
+# integrations): runs custom-netshield.py with Wazuh's bundled Python.
+# Install both files in /var/ossec/integrations/ on the manager, owned by root
+# and group wazuh, mode 750.
+WPYTHON_BIN="framework/python/bin/python3"
+SCRIPT_PATH_NAME="$0"
+DIR_NAME="$(cd "$(dirname "${SCRIPT_PATH_NAME}")" || exit 1; pwd -P)"
+SCRIPT_NAME="$(basename "${SCRIPT_PATH_NAME}")"
+if [ -z "${WAZUH_PATH}" ]; then
+  WAZUH_PATH="$(cd "${DIR_NAME}/.." || exit 1; pwd)"
+fi
+PYTHON_SCRIPT="${DIR_NAME}/${SCRIPT_NAME}.py"
+exec "${WAZUH_PATH}/${WPYTHON_BIN}" "${PYTHON_SCRIPT}" "$@"

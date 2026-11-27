@@ -24,7 +24,7 @@ import (
 	"github.com/jahin-7/netshield/internal/firewall"
 )
 
-const usage = `usage: netshieldctl [--config FILE] [--qos FILE] [--diag FILE] [--dns FILE] [--ids FILE] [--corr FILE] [--response FILE] [--scan FILE] [--state-dir DIR] [--mode lab] <command>
+const usage = `usage: netshieldctl [--config FILE] [--qos FILE] [--diag FILE] [--dns FILE] [--ids FILE] [--corr FILE] [--response FILE] [--scan FILE] [--endpoint FILE] [--state-dir DIR] [--mode lab] <command>
 
 commands:
   validate                      check the configuration
@@ -46,6 +46,7 @@ commands:
   dns plan|apply|rollback|stop|status | feeds | rule | ingest | queries | bypass | fp | audit
   ids plan|apply|rollback|stop|status | rules | ingest | events | suppress | audit
   corr ingest [--follow] | run | findings | explain ID | status | skew
+  endpoint status | agents | events | serve | ingest | sync | secret | approve | revoke | audit
   scan status | engine | file | serve | token | list | show | rescan | release | delete | audit
   response status | block-ip | quarantine | block-domain | propose | list | approve | reject | lift | reconcile | release-all | audit
 `
@@ -59,6 +60,7 @@ type app struct {
 	corrPath     string
 	respPath     string
 	scanPath     string
+	endpointPath string
 	suricata     string
 	unbound      string
 	unboundCheck string
@@ -82,6 +84,7 @@ func realMain(args []string, out, errOut io.Writer) int {
 	corrPath := fs.String("corr", "configs/corr-lab.json", "correlation configuration file")
 	respPath := fs.String("response", "configs/response-lab.json", "response policy configuration file")
 	scanPath := fs.String("scan", "configs/scan-lab.json", "file scanning configuration file")
+	endpointPath := fs.String("endpoint", "configs/endpoint-lab.json", "endpoint telemetry configuration file")
 	suricata := fs.String("suricata", "suricata", "suricata executable")
 	unbound := fs.String("unbound", "unbound", "unbound executable")
 	unboundCheck := fs.String("unbound-checkconf", "unbound-checkconf", "unbound-checkconf executable")
@@ -98,7 +101,7 @@ func realMain(args []string, out, errOut io.Writer) int {
 		fmt.Fprint(errOut, usage)
 		return 2
 	}
-	a := &app{cfgPath: *cfgPath, qosPath: *qosPath, diagPath: *diagPath, dnsPath: *dnsPath, idsPath: *idsPath, corrPath: *corrPath, respPath: *respPath, scanPath: *scanPath, suricata: *suricata, unbound: *unbound, unboundCheck: *unboundCheck, stateDir: *stateDir, out: out, run: execx.OS{}}
+	a := &app{cfgPath: *cfgPath, qosPath: *qosPath, diagPath: *diagPath, dnsPath: *dnsPath, idsPath: *idsPath, corrPath: *corrPath, respPath: *respPath, scanPath: *scanPath, endpointPath: *endpointPath, suricata: *suricata, unbound: *unbound, unboundCheck: *unboundCheck, stateDir: *stateDir, out: out, run: execx.OS{}}
 	if err := a.dispatch(context.Background(), fs.Args()); err != nil {
 		fmt.Fprintln(errOut, "error:", err)
 		return 1
@@ -172,6 +175,8 @@ func (a *app) dispatch(ctx context.Context, args []string) error {
 		return a.response(ctx, rest)
 	case "scan":
 		return a.fileScan(ctx, rest)
+	case "endpoint":
+		return a.endpointCmd(ctx, rest)
 	}
 	return fmt.Errorf("unknown command %q\n%s", cmd, usage)
 }
