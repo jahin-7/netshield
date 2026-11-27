@@ -111,9 +111,29 @@ func (m *Manager) resolveDevice(ctx context.Context, a *Action, target string) e
 			}
 		}
 	}
+	a.Warnings = nil
+	switch {
+	case a.MAC == "":
+		a.Warnings = append(a.Warnings, "no hardware address known: only the current IP is blocked, so the device can escape by changing its address")
+	case privateMAC(a.MAC):
+		a.Warnings = append(a.Warnings, "this looks like a randomised (private) MAC address; if the device rotates it, quarantine will no longer match. Set the device to use its fixed address on this network")
+	}
 	a.Target = a.IP
 	if a.MAC != "" {
 		a.Target = a.MAC
 	}
 	return nil
+}
+
+// privateMAC reports whether a hardware address has the locally-administered
+// bit set, which phones and laptops use for randomised addresses.
+func privateMAC(mac string) bool {
+	if len(mac) < 2 {
+		return false
+	}
+	var b byte
+	if _, err := fmt.Sscanf(mac[:2], "%02x", &b); err != nil {
+		return false
+	}
+	return b&0x02 != 0
 }

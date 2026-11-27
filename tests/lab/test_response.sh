@@ -110,7 +110,9 @@ check_not "no table after refusals" has_table
 check "gateway still pingable from every client" gw_ping_all
 
 # --- quarantine --------------------------------------------------------------
-check "quarantine lan2" resp quarantine 10.99.1.12 --reason "lab: compromised" --ttl 30m --actor owner
+out="$(resp quarantine 10.99.1.12 --reason "lab: compromised" --ttl 30m --actor owner 2>&1)"
+check "quarantine lan2" has 'enforced until'
+check "a randomised (locally administered) MAC produces a warning" has 'randomised'
 check_not "quarantined lan2 cannot reach the internet" reach lan2 10.99.100.1
 check_not "quarantined lan2 cannot reach the second server" reach lan2 10.99.100.2
 check_not "quarantined lan2 cannot reach the gateway" gwping lan2
@@ -183,6 +185,7 @@ check "release-all at the end" resp release-all --actor owner
 out="$(resp audit --n 300)"
 check "audit records propose, approve, reject, lift, expire and release" audit_events
 check "every action carries an audit id" all_audit_ids
+check "the OS account (root inside the lab namespace) is recorded next to the claimed actor" has "os=[a-z0-9_-]*([0-9]*)"
 check "reason and actor are in the trail" bash -c "grep -q 'lab: suspicious remote' <<<'$out' && grep -q owner <<<'$out'"
 
 after="$(host_snapshot)"

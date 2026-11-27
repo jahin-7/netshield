@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"os"
 	"os/signal"
+	"os/user"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -89,6 +90,9 @@ func (a *app) respOpen() (*respEnv, error) {
 	db, err := response.OpenDB(filepath.Join(dir, "response.db"))
 	if err != nil {
 		return nil, err
+	}
+	if u, err := user.Current(); err == nil {
+		db.OSUser = fmt.Sprintf("%s(%s)", u.Username, u.Uid)
 	}
 	env := &respEnv{gw: gw, db: db}
 	m := &response.Manager{DB: db, Run: a.run, Cfg: cfg, Guard: guard}
@@ -181,7 +185,7 @@ func (a *app) response(ctx context.Context, args []string) error {
 			return err
 		}
 		for _, e := range log {
-			fmt.Fprintf(a.out, "%d  %s  %-10s %-22s #%d %s\n", e.ID, e.Time.Format(time.RFC3339), e.Actor, e.Event, e.ActionID, e.Detail)
+			fmt.Fprintf(a.out, "%d  %s  %-10s %-22s #%d os=%s %s\n", e.ID, e.Time.Format(time.RFC3339), e.Actor, e.Event, e.ActionID, e.OSUser, e.Detail)
 		}
 		return nil
 	}
@@ -206,6 +210,9 @@ func (a *app) respCreate(ctx context.Context, env *respEnv, cmd string, args []s
 	act, err := env.mgr.Propose(ctx, response.Request{Kind: kind, Target: target, Reason: *reason, SourceAlert: *alert, TTL: *ttl, Actor: *actor})
 	if err != nil {
 		return err
+	}
+	for _, w := range act.Warnings {
+		fmt.Fprintln(a.out, "warning:", w)
 	}
 	if !enforce {
 		fmt.Fprintf(a.out, "proposed %s; nothing is enforced until `response approve %d`\n", act, act.ID)

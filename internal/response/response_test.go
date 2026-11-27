@@ -547,3 +547,32 @@ func TestProtectedElemsHaveNoOverlaps(t *testing.T) {
 		t.Errorf("elements = %v, want only 10.99.0.0/16", got)
 	}
 }
+
+func TestPrivateMACAndMissingMACWarn(t *testing.T) {
+	e := newEnv(t)
+	e.neigh = append(e.neigh, Neighbor{"10.99.1.40", "da:aa:aa:aa:aa:40", "REACHABLE"}) // 0xda has the local bit
+	a, err := e.m.Propose(ctx, req(KindQuarantine, "10.99.1.40"))
+	if err != nil || len(a.Warnings) != 1 || !strings.Contains(a.Warnings[0], "randomised") {
+		t.Fatalf("%+v %v", a, err)
+	}
+	e.neigh = append(e.neigh, Neighbor{"10.99.1.41", "a4:aa:aa:aa:aa:41", "REACHABLE"}) // 0xa4: globally unique
+	b, err := e.m.Propose(ctx, req(KindQuarantine, "10.99.1.41"))
+	if err != nil || len(b.Warnings) != 0 {
+		t.Fatalf("a fixed MAC should not warn: %+v %v", b, err)
+	}
+	e.neigh = nil
+	c, err := e.m.Propose(ctx, req(KindQuarantine, "10.99.1.50"))
+	if err != nil || len(c.Warnings) != 1 || !strings.Contains(c.Warnings[0], "no hardware address") {
+		t.Fatalf("%+v %v", c, err)
+	}
+}
+
+func TestAuditRecordsOSUser(t *testing.T) {
+	e := newEnv(t)
+	e.m.DB.OSUser = "tester(1000)"
+	a, _ := e.m.Propose(ctx, Request{Kind: KindIP, Target: "203.0.113.7", Reason: "x", Actor: "somebody-else"})
+	log, _ := e.m.DB.AuditLog(5, a.ID)
+	if len(log) != 1 || log[0].Actor != "somebody-else" || log[0].OSUser != "tester(1000)" {
+		t.Fatalf("%+v", log)
+	}
+}

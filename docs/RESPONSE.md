@@ -1,6 +1,6 @@
 # Firewall response and quarantine (phase 7)
 
-Lab-validated with a real nftables in the namespace lab (`tests/lab/test_response.sh`, 80 checks, plus 17 unit tests). `netshieldctl response ...`, configured by `configs/response-lab.json` (`--response FILE`).
+Lab-validated with a real nftables in the namespace lab (`tests/lab/test_response.sh`, 82 checks, plus 19 unit tests). `netshieldctl response ...`, configured by `configs/response-lab.json` (`--response FILE`).
 
 **NetShield is observe-only by default.** Nothing is blocked until an administrator approves an action. There is no automatic blocking in the code at all; "enable automatic blocking" is not a setting that exists. Adding it would be a separate, later, separately tested change.
 
@@ -59,11 +59,17 @@ In the ruleset, traffic from protected hosts and replies to connections they sta
 
 ## Limits
 
-- **Same-segment traffic is invisible.** In the target topology the Cudy is an access point on the same segment as the gateway's LAN port. Two Wi-Fi devices talking to each other never pass through the gateway, so quarantine cuts a device off from the internet and the gateway, **not from its Wi-Fi neighbours**. Closing that needs client isolation on the access point or VLAN hardware (D-012).
-- Quarantine follows the MAC address. A device that randomises or spoofs its MAC escapes it. Many phones use a fixed random MAC per network, which works; one that rotates does not.
-- Actors are names the caller supplies. The audit trail records who was claimed, not who was authenticated; real accounts arrive with the dashboard (phase 10). The state directory's permissions are the real access control.
-- The table is not persistent. After a reboot nothing is blocked until `response reconcile` runs (phase 10.5 runs it as a service). Failing open here is deliberate: a gateway that comes up blocking the wrong thing is worse.
+Fixed in code after the first version:
+
+- **Randomised MACs:** quarantine now warns when the device's MAC has the locally-administered bit set (the mark of a randomised address) or when no MAC is known, and says what to change on the device. It cannot stop a device that rotates its MAC; it tells you before you rely on it.
+- **Who did it:** every audit entry now records the operating-system account that ran the command next to the actor name that was claimed, so a made-up `--actor` is visible.
+- **Reboots:** `scripts/systemd/netshield-response.service` runs `response reconcile --follow` with only `CAP_NET_ADMIN`, so blocks return after a reboot and expiries are recorded. It is not installed by anything and was not run under systemd (the lab has no systemd); phase 10.5 installs and tests it. Until then, nothing is enforced after a reboot, on purpose: a gateway that comes up blocking the wrong thing is worse.
+
+Still open, and why:
+
+- **Same-segment traffic is invisible.** The gateway never sees two Wi-Fi devices talk to each other, so quarantine cuts a device off from the internet and the gateway, not from its Wi-Fi neighbours. The fix is on the Cudy, not here: at cutover (phase 12) turn on its client/AP isolation setting (called "AP isolation" or "Isolate clients" on the Wi-Fi page, depending on firmware) and test with two phones that they can no longer ping each other. That also stops casting and printing between devices. Not testable in this lab, which has no access point.
 - Domain blocks take effect when the DNS filter is next applied, and so does their expiry; they do not affect DoH/DoT or direct-IP connections.
+- Actor names are not authenticated; the OS account is. Real accounts arrive with the dashboard (phase 10).
 - Admin hosts keep access to blocked remotes and can reach quarantined devices (replies to their own connections), which is intentional for investigation.
-- Scores from phase 6 top out around 65 on real attack captures. Any future automatic response must not assume a "high" band exists.
+- Phase 6 scores top out around 65 on real attack captures. Any future automatic response must not assume a "high" band exists.
 - Only IPv4; IPv6 is blocked at the gateway.

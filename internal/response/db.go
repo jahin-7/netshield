@@ -49,10 +49,17 @@ type Action struct {
 	Error       string    `json:"error,omitempty"`
 	AuditID     int64     `json:"audit_id"`
 	DNSRule     int64     `json:"dns_rule,omitempty"`
+	// Warnings are advice for the administrator, shown once and not stored.
+	Warnings []string `json:"-"`
 }
 
 // DB stores actions and the audit trail.
-type DB struct{ db *sql.DB }
+type DB struct {
+	db *sql.DB
+	// OSUser is the operating-system account running the command, recorded
+	// in every audit entry next to the claimed actor.
+	OSUser string
+}
 
 // OpenDB opens or creates the response database.
 func OpenDB(path string) (*DB, error) {
@@ -77,12 +84,15 @@ CREATE TABLE IF NOT EXISTS actions (
 CREATE INDEX IF NOT EXISTS actions_status ON actions(status);
 CREATE TABLE IF NOT EXISTS audit (
 	id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT NOT NULL,
-	event TEXT NOT NULL, action_id INTEGER NOT NULL DEFAULT 0, detail TEXT NOT NULL
+	event TEXT NOT NULL, action_id INTEGER NOT NULL DEFAULT 0, detail TEXT NOT NULL,
+	os_user TEXT NOT NULL DEFAULT ''
 );`
 	if _, err := db.Exec(schema); err != nil {
 		db.Close()
 		return nil, err
 	}
+	// Databases created before os_user existed: add the column, ignore "duplicate".
+	_, _ = db.Exec(`ALTER TABLE audit ADD COLUMN os_user TEXT NOT NULL DEFAULT ''`)
 	return &DB{db: db}, nil
 }
 
@@ -95,8 +105,8 @@ func (d *DB) Audit(now time.Time, actor, event string, actionID int64, detail an
 	if err != nil {
 		return 0, err
 	}
-	res, err := d.db.Exec(`INSERT INTO audit (ts, actor, event, action_id, detail) VALUES (?, ?, ?, ?, ?)`,
-		now.Unix(), actor, event, actionID, string(b))
+	res, err := d.db.Exec(`INSERT INTO audit (ts, actor, event, action_id, detail, os_user) VALUES (?, ?, ?, ?, ?, ?)`,
+		now.Unix(), actor, event, actionID, string(b), d.OSUser)
 	if err != nil {
 		return 0, err
 	}
@@ -108,6 +118,7 @@ type AuditEntry struct {
 	ID       int64     `json:"id"`
 	Time     time.Time `json:"time"`
 	Actor    string    `json:"actor"`
+	OSUser   string    `json:"os_user,omitempty"`
 	Event    string    `json:"event"`
 	ActionID int64     `json:"action_id,omitempty"`
 	Detail   string    `json:"detail"`
@@ -115,7 +126,7 @@ type AuditEntry struct {
 
 // AuditLog returns the newest entries first; actionID 0 means all actions.
 func (d *DB) AuditLog(limit int, actionID int64) ([]AuditEntry, error) {
-	q, args := `SELECT id, ts, actor, event, action_id, detail FROM audit`, []any{}
+	q, args := `SELECT id, ts, actor, event, action_id, detail, os_user FROM audit`, []any{}
 	if actionID != 0 {
 		q += ` WHERE action_id = ?`
 		args = append(args, actionID)
@@ -130,7 +141,7 @@ func (d *DB) AuditLog(limit int, actionID int64) ([]AuditEntry, error) {
 	for rows.Next() {
 		var e AuditEntry
 		var ts int64
-		if err := rows.Scan(&e.ID, &ts, &e.Actor, &e.Event, &e.ActionID, &e.Detail); err != nil {
+		if err := rows.Scan(&e.ID, &ts, &e.Actor, &e.Event, &e.ActionID, &e.Detail, &e.OSUser); err != nil {
 			return nil, err
 		}
 		e.Time = time.Unix(ts, 0).UTC()
