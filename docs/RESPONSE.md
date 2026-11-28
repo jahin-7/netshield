@@ -63,7 +63,7 @@ Fixed in code after the first version:
 
 - **Randomised MACs:** quarantine now warns when the device's MAC has the locally-administered bit set (the mark of a randomised address) or when no MAC is known, and says what to change on the device. It cannot stop a device that rotates its MAC; it tells you before you rely on it.
 - **Who did it:** every audit entry now records the operating-system account that ran the command next to the actor name that was claimed, so a made-up `--actor` is visible.
-- **Reboots:** `scripts/systemd/netshield-response.service` runs `response reconcile --follow` with only `CAP_NET_ADMIN`, so blocks return after a reboot and expiries are recorded. It is not installed by anything and was not run under systemd (the lab has no systemd); phase 10.5 installs and tests it. Until then, nothing is enforced after a reboot, on purpose: a gateway that comes up blocking the wrong thing is worse.
+- **Reboots:** `deploy/systemd/netshield-response.service` runs `response reconcile --follow` with only `CAP_NET_ADMIN`, so blocks return after a reboot and expiries are recorded. It is not installed by anything and was not run under systemd (the lab has no systemd); phase 10.5 installs and tests it. Until then, nothing is enforced after a reboot, on purpose: a gateway that comes up blocking the wrong thing is worse.
 
 Still open, and why:
 

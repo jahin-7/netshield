@@ -489,10 +489,6 @@ func TestEmptyStoresShowEmptyNotErrors(t *testing.T) {
 	if !strings.Contains(w.Body.String(), `"devices":[]`) {
 		t.Errorf("empty list should be [] not null: %s", w.Body)
 	}
-	w = r.do(c, "GET", "/api/v1/reports", nil, nil)
-	if !strings.Contains(w.Body.String(), `"available":false`) {
-		t.Errorf("planned screen must say it is unavailable: %s", w.Body)
-	}
 	// Subsystems without configuration say so, with 404 and no internal detail.
 	w = r.do(c, "GET", "/api/v1/firewall", nil, nil)
 	if w.Code != 404 || strings.Contains(w.Body.String(), r.dir) {
@@ -527,5 +523,76 @@ func TestAuditNeverContainsPasswordsOrCodes(t *testing.T) {
 		if strings.Contains(s, "wrong password here") || strings.Contains(s, adminPW) || strings.Contains(s, "123456") {
 			t.Errorf("secret in audit entry %+v", e)
 		}
+	}
+}
+
+func TestForwardedAddressIsTrustedOnlyFromLoopback(t *testing.T) {
+	mk := func(remote, xff string) *http.Request {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.RemoteAddr = remote
+		if xff != "" {
+			r.Header.Set("X-Forwarded-For", xff)
+		}
+		r.Header.Set("Tailscale-User-Login", "owner@example.com")
+		return r
+	}
+	if got := clientAddr(mk("127.0.0.1:5000", "100.101.102.103")); got != "100.101.102.103" {
+		t.Errorf("proxied client: %s", got)
+	}
+	if got := clientAddr(mk("[::1]:5000", "198.51.100.7, 100.101.102.103")); got != "100.101.102.103" {
+		t.Errorf("the last entry is the one the proxy added: %s", got)
+	}
+	if got := clientAddr(mk("203.0.113.9:5000", "100.101.102.103")); got != "203.0.113.9" {
+		t.Errorf("a header from a non-loopback peer was trusted: %s", got)
+	}
+	if got := clientAddr(mk("127.0.0.1:5000", "not-an-ip")); got != "127.0.0.1" {
+		t.Errorf("garbage forwarded address: %s", got)
+	}
+	if tailnetUser(mk("203.0.113.9:5000", "")) != "" || tailnetUser(mk("127.0.0.1:5000", "")) != "owner@example.com" {
+		t.Error("tailnet identity trust is wrong")
+	}
+}
+
+func TestRemoteLoginIsRateLimitedPerDeviceAndAudited(t *testing.T) {
+	r := newRig(t)
+	sec := r.user("alice", RoleAdmin, adminPW)
+	hdr := func(ip string) map[string]string {
+		return map[string]string{"X-Forwarded-For": ip, "Tailscale-User-Login": "owner@example.com"}
+	}
+	body := map[string]string{"name": "nobody", "password": "wrong password here", "code": "000000"} // unknown account: no lockout, only the per-address limit
+	send := func(ip string) int {
+		req := httptest.NewRequest("POST", "/api/v1/auth/login", bytes.NewReader(func() []byte { b, _ := json.Marshal(body); return b }()))
+		req.RemoteAddr = "127.0.0.1:4444" // the Serve proxy
+		req.Header.Set("Content-Type", "application/json")
+		for k, v := range hdr(ip) {
+			req.Header.Set(k, v)
+		}
+		w := httptest.NewRecorder()
+		r.h.ServeHTTP(w, req)
+		return w.Code
+	}
+	for i := 0; i < 10; i++ {
+		send("100.64.0.1")
+	}
+	if send("100.64.0.1") != 429 {
+		t.Error("the eleventh attempt from one device was not limited")
+	}
+	if send("100.64.0.2") == 429 {
+		t.Error("one device's failures locked out another device behind the same proxy")
+	}
+	good := map[string]string{"name": "alice", "password": adminPW, "code": r.code(sec)}
+	body = good
+	if send("100.64.0.3") != 200 {
+		t.Fatal("login through the proxy failed")
+	}
+	log, _ := r.auth.AuditLog(50)
+	found := false
+	for _, e := range log {
+		if e.Event == "remote-access" && e.IP == "100.64.0.3" && strings.Contains(string(e.Detail), "owner@example.com") {
+			found = true
+		}
+	}
+	if !found {
+		t.Error("no remote-access audit record naming the device address and tailnet user")
 	}
 }

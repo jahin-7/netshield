@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "enabled": false,
+  "ntfy": {
+    "url": "http://127.0.0.1:2586",
+    "topic": "replace-with-long-random-topic",
+    "token_file": "/var/lib/netshield/notify/ntfy-token"
+  },
+  "min_level": "high",
+  "quiet_start": "23:00",
+  "quiet_end": "07:00",
+  "timezone": "Asia/Dhaka",
+  "critical_bypass_quiet": true,
+  "cooldown_minutes": 30,
+  "max_per_hour": 10,
+  "dashboard_url": "",
+  "retention_days": 90
+}

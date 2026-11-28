@@ -1,0 +1,12 @@
+[Unit]
+Description=Run diagnostics every 30 minutes
+PartOf=netshield.target
+
+[Timer]
+OnCalendar=*:0/30
+Persistent=true
+RandomizedDelaySec=60
+AccuracySec=1s
+
+[Install]
+WantedBy=netshield.target

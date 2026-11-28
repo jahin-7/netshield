@@ -161,5 +161,6 @@ func (b *Backend) Overview(ctx context.Context) *Overview {
 			o.Protection = append(o.Protection, p)
 		}
 	}
+	o.Protection = append(o.Protection, b.healthProtections()...)
 	return o
 }

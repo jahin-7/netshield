@@ -8,7 +8,9 @@ import { EndpointsPage } from "./pages/Endpoints";
 import { Firewall } from "./pages/Firewall";
 import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
-import { PlannedPage } from "./pages/Planned";
+import { RemotePage } from "./pages/Remote";
+import { NotificationsPage } from "./pages/Notifications";
+import { ReportsPage } from "./pages/Reports";
 import { ScannerPage } from "./pages/Scanner";
 import { Security } from "./pages/Security";
 import { SettingsPage } from "./pages/Settings";
@@ -23,9 +25,9 @@ const NAV: { to: string; label: string; icon: string; element: () => React.React
   { to: "/firewall", label: "Firewall", icon: "▤", element: () => <Firewall /> },
   { to: "/scanner", label: "File scanner", icon: "✚", element: () => <ScannerPage /> },
   { to: "/endpoints", label: "Endpoint agents", icon: "⌂", element: () => <EndpointsPage /> },
-  { to: "/reports", label: "Reports", icon: "▥", element: () => <PlannedPage screen="reports" />, soon: true },
-  { to: "/notifications", label: "Notifications", icon: "♢", element: () => <PlannedPage screen="notifications" />, soon: true },
-  { to: "/remote", label: "Remote access", icon: "⇄", element: () => <PlannedPage screen="remote" />, soon: true },
+  { to: "/reports", label: "Reports", icon: "▥", element: () => <ReportsPage /> },
+  { to: "/notifications", label: "Notifications", icon: "♢", element: () => <NotificationsPage /> },
+  { to: "/remote", label: "Remote access", icon: "⇄", element: () => <RemotePage /> },
   { to: "/settings", label: "Settings", icon: "⚙", element: () => <SettingsPage /> },
 ];
 

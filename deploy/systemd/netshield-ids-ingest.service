@@ -1,0 +1,16 @@
+# Reads the Suricata eve.json that NetShield's IDS manager writes under the state directory. Running
+# Suricata itself on the physical interface is phase 12 and has its own unit then.
+[Unit]
+Description=NetShield IDS event ingest
+PartOf=netshield.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS ids ingest --follow --interval 2s
+Restart=always
+RestartSec=5
+MemoryMax=192M
+
+[Install]
+WantedBy=netshield.target

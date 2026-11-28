@@ -28,6 +28,9 @@ var version = "dev"
 
 const usage = `usage: netshieldd [flags] serve
        netshieldd [flags] user add NAME --role admin|viewer [--generate]   (password from stdin, or generated and printed once)
+       netshieldd [flags] reports-due                                      (build scheduled reports that are due and not yet built; run by a timer)
+       netshieldd [flags] notify-run                                       (submit new alerts, retry failed pushes, send the quiet-hours digest; run by a timer)
+       netshieldd [flags] backup | backup-copy | restore-test              (encrypted nightly backup, weekly copy, and a restore drill; run by timers)
        netshieldd [flags] user list | passwd NAME | totp NAME | disable NAME | enable NAME
 
 serve flags: --listen 127.0.0.1:8480 --web DIR --cookie-secure=false
@@ -40,6 +43,8 @@ func run(args []string, out *os.File) int {
 	stateDir := fs.String("state-dir", "", "state directory")
 	gw := fs.String("config", "configs/lab.json", "gateway configuration file")
 	be := &api.Backend{Run: execx.OS{}}
+	fs.StringVar(&be.NotifyPath, "notify", "configs/notify-lab.json", "notification configuration file")
+	fs.StringVar(&be.BackupPath, "backup", "configs/backup-lab.json", "encrypted backup configuration file")
 	fs.StringVar(&be.QoSPath, "qos", "configs/qos-lab.json", "qos configuration file")
 	fs.StringVar(&be.DiagPath, "diag", "configs/diag-lab.json", "diagnostics configuration file")
 	fs.StringVar(&be.DNSPath, "dns", "configs/dns-lab.json", "dns protection configuration file")
@@ -48,9 +53,11 @@ func run(args []string, out *os.File) int {
 	fs.StringVar(&be.RespPath, "response", "configs/response-lab.json", "response policy configuration file")
 	fs.StringVar(&be.ScanPath, "scan", "configs/scan-lab.json", "file scanning configuration file")
 	fs.StringVar(&be.EndpointPath, "endpoint", "configs/endpoint-lab.json", "endpoint telemetry configuration file")
+	fs.StringVar(&be.Tailscale, "tailscale", "tailscale", "tailscale executable (read-only status queries)")
 	fs.StringVar(&be.Suricata, "suricata", "suricata", "suricata executable")
 	fs.StringVar(&be.Unbound, "unbound", "unbound", "unbound executable")
 	fs.StringVar(&be.UnboundCheck, "unbound-checkconf", "unbound-checkconf", "unbound-checkconf executable")
+	fs.StringVar(&be.ReportTZ, "report-tz", api.DefaultReportTZ, "timezone used to display and schedule reports (data stays UTC)")
 	listen := fs.String("listen", "127.0.0.1:8480", "listen address (loopback only)")
 	web := fs.String("web", "", "directory with the built dashboard")
 	secure := fs.Bool("cookie-secure", true, "mark the session cookie Secure (turn off only for plain-HTTP loopback testing)")
@@ -84,6 +91,30 @@ func run(args []string, out *os.File) int {
 	switch fs.Arg(0) {
 	case "serve":
 		err = serve(auth, be, *listen, *web, *secure)
+	case "reports-due":
+		var made []string
+		made, err = be.RunDueReports()
+		for _, id := range made {
+			fmt.Fprintln(out, "built", id)
+		}
+		if err == nil && len(made) == 0 {
+			fmt.Fprintln(out, "no reports due")
+		}
+	case "notify-run":
+		var n int
+		n, err = be.NotifyRun(context.Background())
+		if err == nil {
+			fmt.Fprintf(out, "%d new alert(s) recorded\n", n)
+		}
+	case "backup":
+		err = be.RunBackup(context.Background())
+	case "backup-copy":
+		err = be.RunBackupCopy(context.Background())
+	case "restore-test":
+		err = be.RestoreTest(context.Background())
+		if err == nil {
+			fmt.Fprintln(out, "restore test passed")
+		}
 	case "user":
 		err = userCmd(auth, fs.Args()[1:], out)
 	default:

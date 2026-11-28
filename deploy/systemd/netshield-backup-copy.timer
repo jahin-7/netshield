@@ -1,0 +1,12 @@
+[Unit]
+Description=Weekly backup copy (Sunday)
+PartOf=netshield.target
+
+[Timer]
+OnCalendar=Sun *-*-* 04:30:00
+Persistent=true
+RandomizedDelaySec=600
+AccuracySec=1s
+
+[Install]
+WantedBy=netshield.target

@@ -41,7 +41,8 @@ Request rules: JSON bodies only (a form post gets 415), unknown fields refused, 
 | Firewall | pending and active actions, protected list, history | propose, approve, reject, lift |
 | File scanner | engine state, limits, results, held files | upload and scan, release, delete |
 | Endpoint agents | agents with health, mapped device, consent note, events | approve (device + consent note), revoke |
-| Reports, Notifications, Remote access | "not available yet" (phase 10.5) | |
+| Reports | stored reports, generate (admin), PDF/CSV/JSON download; see REPORT_SCHEMA.md | generate |
+| Notifications, Remote access | "not available yet" (phase 10.5) | |
 | Settings | server health, sign-in policy, accounts, dashboard audit log | |
 
 Every screen shows loading, empty, error, "not set up", "not allowed" and stale-data states (a failed refresh keeps the old data on screen under a warning). Every response is parsed against a zod schema; a shape the page does not expect is an error, not a silent blank. The layout works at phone width (drawer navigation, scrollable tables, 40 px touch targets) and follows the system light or dark setting.
@@ -52,7 +53,7 @@ An unauthenticated request is refused everywhere; sign-in needs the password and
 
 ## Limits
 
-- **Reports, notifications, remote access and most of settings are phase 10.5.** The dashboard is not yet reachable from outside; do not expose it.
+- **Notifications, remote access and most of settings are phase 10.5.** The dashboard is not yet reachable from outside; do not expose it.
 - **Live per-device traffic is not recorded**, so the device and bandwidth screens show scheduler counters and probe history, not per-device throughput charts.
 - **DNS rules and feed changes are made with the command-line tool** (they need a confirm-or-roll-back apply); the DNS screen shows them. Firewall domain blocks proposed from the dashboard still need `dns apply`.
 - **Privilege.** The API process currently runs the same code as the CLI, so it needs the privileges those actions need. Splitting a privileged helper from the unprivileged web process is phase 11. Until then run it only on loopback behind the overlay.

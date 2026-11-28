@@ -16,11 +16,11 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 8 | File scanning | done with a real ClamAV and YARA; see docs/SCANNING.md |
 | 9 | Endpoint telemetry (Wazuh, hosted off this machine) | done with a real Wazuh 4.14.11 manager and agent in rootless podman; see docs/ENDPOINT.md |
 | 10 | Dashboard | done in the lab with the real stack (108 checks); no real-browser run yet; see docs/DASHBOARD.md |
-| 10.5 | Always-on server, remote access, reports, alerts | not started |
+| 10.5 | Always-on server, remote access, reports, alerts | built and tested in the lab (reports, notifications with a real ntfy, encrypted backup and restore drill with a real restic, systemd units, remote-access checks); host install and the remote-access acceptance tests are the owner's; see docs/PHASE_10_5_OWNER_CHECKLIST.md |
 | 11 | Hardening | not started |
 | 12 | Physical deployment (stages 2 and 3) | not started |
 | 13-18 | Multi-WAN, routing, Plexo, MPTCP, mesh, workspace | not started |
 
 ## Next step
 
-Owner reviews the dashboard in a real browser (including a phone), then approves the Phase 10.5 plan (always-on server, remote access, reports, notifications).
+Owner works through `docs/PHASE_10_5_OWNER_CHECKLIST.md` (service account, install, backups, ntfy, systemd, Tailscale, then the remote-access and failure tests) and records the results in `docs/results/remote-access-test.md`. Phase 10.5 is marked done only when those pass. The dashboard has still not been reviewed in a real browser.

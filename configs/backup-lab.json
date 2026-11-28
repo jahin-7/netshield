@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "restic": "restic",
+  "repo": "/var/backups/netshield/repo",
+  "password_file": "/etc/netshield/restic-password",
+  "config_dir": "/etc/netshield",
+  "staging": "/var/backups/netshield/staging",
+  "keep": {"daily": 7, "weekly": 4, "monthly": 6},
+  "min_free_mb": 1024,
+  "copy_repo": "",
+  "copy_password_file": ""
+}

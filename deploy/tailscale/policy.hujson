@@ -1,0 +1,40 @@
+// NetShield tailnet policy: least privilege. Paste into the Tailscale admin console (Access controls),
+// replacing OWNER_LOGIN with the login you use for Tailscale (for example you@example.com).
+// Anything not granted here is denied, including the server reaching out to your devices.
+{
+	// Only the account owner may attach this tag. The server is registered with it, which also turns
+	// off key expiry for that device so remote access does not stop silently after 180 days.
+	"tagOwners": {
+		"tag:netshield-server": ["autogroup:admin"],
+	},
+
+	"grants": [
+		// Your devices may reach the server's HTTPS ports and nothing else on it:
+		//   443  the dashboard (Tailscale Serve -> 127.0.0.1:8480)
+		//   8443 the ntfy server (Tailscale Serve -> 127.0.0.1:2586)
+		// No SSH, no direct port 8480, no ntfy plain port, no other service.
+		{
+			"src": ["OWNER_LOGIN"],
+			"dst": ["tag:netshield-server"],
+			"ip":  ["tcp:443", "tcp:8443"],
+		},
+	],
+
+	// No Tailscale SSH rules, and no nodeAttrs granting "funnel": the server cannot be published to the
+	// public internet even by mistake.
+
+	// The console runs these on every save and refuses a policy that fails them.
+	"tests": [
+		{
+			"src":    "OWNER_LOGIN",
+			"accept": ["tag:netshield-server:443", "tag:netshield-server:8443"],
+			"deny": [
+				"tag:netshield-server:22",
+				"tag:netshield-server:8480",
+				"tag:netshield-server:2586",
+				"tag:netshield-server:8098",
+				"tag:netshield-server:53",
+			],
+		},
+	],
+}

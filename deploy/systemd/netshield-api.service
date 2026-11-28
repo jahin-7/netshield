@@ -1,0 +1,25 @@
+# The dashboard's API and web files, on a loopback address only. Publish it to your devices with
+# Tailscale Serve (deploy/tailscale/README.md); never forward a port to it.
+# A crash or stop of this service does not affect forwarding.
+# Until the phase 11 privilege split, the firewall and DNS actions run in this process, so it keeps
+# CAP_NET_ADMIN and netlink access. Nothing else in the control plane has them.
+[Unit]
+Description=NetShield dashboard and API
+PartOf=netshield.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS --web /usr/local/share/netshield/dashboard --listen 127.0.0.1:8480 serve
+Restart=on-failure
+RestartSec=5
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallFilter=
+MemoryHigh=384M
+MemoryMax=512M
+OOMScoreAdjust=-200
+
+[Install]
+WantedBy=netshield.target

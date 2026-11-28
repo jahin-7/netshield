@@ -1,0 +1,15 @@
+[Unit]
+Description=NetShield restore drill
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS restore-test
+# Restores into /var/lib/netshield/restore-test, checks every database, regenerates a report, deletes the scratch copy.
+ReadWritePaths=/var/lib/netshield /var/backups/netshield
+# restic sets ownership and timestamps when it restores; the shared filter blocks chown, so this unit alone allows it.
+# Found by running the real restore under the filter: without this restic is killed with 'bad system call'.
+SystemCallFilter=@chown
+MemoryMax=512M
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3600

@@ -1,0 +1,12 @@
+[Unit]
+Description=Weekly restore drill (after the copy)
+PartOf=netshield.target
+
+[Timer]
+OnCalendar=Sun *-*-* 06:00:00
+Persistent=true
+RandomizedDelaySec=300
+AccuracySec=1s
+
+[Install]
+WantedBy=netshield.target

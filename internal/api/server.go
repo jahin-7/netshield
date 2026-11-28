@@ -108,12 +108,55 @@ func userError(w http.ResponseWriter, err error) {
 	fail(w, http.StatusUnprocessableEntity, "rejected", err.Error())
 }
 
+// clientAddr is the address of the client. The API only listens on loopback,
+// and Tailscale Serve is the one local proxy in front of it; when a request
+// comes from loopback and carries an X-Forwarded-For address, that is the
+// tailnet address of the device, which is what rate limits and audit records
+// should name. From any other peer the header is ignored, so it cannot be
+// used to dodge a limit.
 func clientAddr(r *http.Request) string {
 	h, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		h = r.RemoteAddr
+	}
+	if a, err := netip.ParseAddr(h); err == nil && a.IsLoopback() {
+		if v := forwardedFor(r); v != "" {
+			return v
+		}
 	}
 	return h
+}
+
+// forwardedFor returns the last X-Forwarded-For entry if it is an IP address.
+func forwardedFor(r *http.Request) string {
+	v := r.Header.Get("X-Forwarded-For")
+	if v == "" {
+		return ""
+	}
+	if i := strings.LastIndex(v, ","); i >= 0 {
+		v = v[i+1:]
+	}
+	a, err := netip.ParseAddr(strings.TrimSpace(v))
+	if err != nil {
+		return ""
+	}
+	return a.String()
+}
+
+// tailnetUser is the identity Tailscale Serve vouches for, only trusted from loopback.
+func tailnetUser(r *http.Request) string {
+	h, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return ""
+	}
+	if a, err := netip.ParseAddr(h); err != nil || !a.IsLoopback() {
+		return ""
+	}
+	u := r.Header.Get("Tailscale-User-Login")
+	if len(u) > 200 || strings.ContainsAny(u, "\r\n") {
+		return ""
+	}
+	return u
 }
 
 func clientIP(r *http.Request) netip.Addr {
@@ -294,6 +337,10 @@ func (s *Server) routes() {
 	s.firewallRoutes()
 	s.scannerRoutes()
 	s.endpointRoutes()
+	s.reportRoutes()
+	s.notifyRoutes()
+	s.storageRoutes()
+	s.remoteRoutes()
 	s.systemRoutes()
 
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -331,6 +378,9 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		serverError(w, r, err)
 		return
+	}
+	if tu := tailnetUser(r); tu != "" {
+		s.Auth.Audit(sess.User, sess.Role, ip, "remote-access", map[string]string{"tailnet_user": tu})
 	}
 	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: tok, Path: "/", HttpOnly: true, Secure: s.Cfg.CookieSecure,
 		SameSite: http.SameSiteStrictMode, Expires: sess.Expires})
@@ -392,15 +442,6 @@ func qInt(r *http.Request, k string, def, max int) int {
 
 func (s *Server) systemRoutes() {
 	m := s.mux
-	planned := func(name, why string) http.HandlerFunc {
-		return s.read(func(w http.ResponseWriter, r *http.Request, u *Session) {
-			writeJSON(w, 200, map[string]any{"available": false, "screen": name, "planned_phase": "10.5", "reason": why})
-		})
-	}
-	m.HandleFunc("GET /api/v1/reports", planned("reports", "Reports are generated from stored measurements by the report worker, which is built in phase 10.5."))
-	m.HandleFunc("GET /api/v1/notifications", planned("notifications", "Notifications need the delivery worker and adapter built in phase 10.5."))
-	m.HandleFunc("GET /api/v1/remote", planned("remote", "Remote access is set up in phase 10.5 and needs the owner's approval of the Tailscale plan."))
-
 	m.HandleFunc("GET /api/v1/settings", s.read(func(w http.ResponseWriter, r *http.Request, u *Session) {
 		out := map[string]any{
 			"version": Version,

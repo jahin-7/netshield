@@ -1,0 +1,12 @@
+[Unit]
+Description=NetShield weekly backup copy
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS backup-copy
+# The copy target and its credentials are set in /etc/netshield/backup.json by the owner.
+ReadWritePaths=/var/lib/netshield /var/backups/netshield
+MemoryMax=512M
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=7200

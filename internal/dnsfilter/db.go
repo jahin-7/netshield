@@ -373,3 +373,23 @@ func (d *DB) Queries(clientIP string, fromSec, toSec int64) ([]QueryRecord, erro
 	}
 	return out, rows.Err()
 }
+
+// Window returns up to limit queries from every client in [fromSec, toSec],
+// oldest first. A result of exactly limit rows may be incomplete.
+func (d *DB) Window(fromSec, toSec int64, limit int) ([]QueryRecord, error) {
+	rows, err := d.db.Query(`SELECT ts, client_ip, device_name, qname, qtype, decision, reason FROM queries
+		WHERE ts >= ? AND ts <= ? ORDER BY ts, id LIMIT ?`, fromSec, toSec, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []QueryRecord
+	for rows.Next() {
+		var q QueryRecord
+		if err := rows.Scan(&q.TS, &q.ClientIP, &q.DeviceName, &q.QName, &q.QType, &q.Decision, &q.Reason); err != nil {
+			return nil, err
+		}
+		out = append(out, q)
+	}
+	return out, rows.Err()
+}

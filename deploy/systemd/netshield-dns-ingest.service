@@ -1,0 +1,8 @@
+[Unit]
+Description=NetShield DNS query log ingest (one pass)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS dns ingest
+MemoryMax=192M
+TimeoutStartSec=120

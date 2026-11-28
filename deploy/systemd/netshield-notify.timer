@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the notification worker every minute
+PartOf=netshield.target
+
+[Timer]
+OnCalendar=minutely
+Persistent=true
+RandomizedDelaySec=0
+AccuracySec=1s
+
+[Install]
+WantedBy=netshield.target

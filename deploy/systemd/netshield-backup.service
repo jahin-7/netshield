@@ -1,0 +1,12 @@
+[Unit]
+Description=NetShield encrypted backup
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS backup
+# Needs the restic password and the backup directory in addition to the state directory.
+ReadWritePaths=/var/lib/netshield /var/backups/netshield
+MemoryMax=512M
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3600

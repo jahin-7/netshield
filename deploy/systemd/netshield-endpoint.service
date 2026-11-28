@@ -1,0 +1,16 @@
+# Receives Wazuh alerts on a loopback address (HMAC-authenticated webhook). A manager on another
+# machine reaches it through the private network, never through a public listener.
+[Unit]
+Description=NetShield endpoint telemetry receiver
+PartOf=netshield.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS endpoint serve
+Restart=on-failure
+RestartSec=5
+MemoryMax=128M
+
+[Install]
+WantedBy=netshield.target

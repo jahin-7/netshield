@@ -1,0 +1,9 @@
+[Unit]
+Description=NetShield scheduled reports
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS reports-due
+# Builds only the periods that are finished and have no report yet; running it twice is harmless.
+MemoryMax=384M
+TimeoutStartSec=600

@@ -1,0 +1,8 @@
+[Unit]
+Description=NetShield control plane
+Wants=netshield-api.service netshield-response.service netshield-ids-ingest.service netshield-corr.service netshield-endpoint.service \
+      netshield-dns-ingest.timer netshield-diag.timer netshield-reports.timer netshield-notify.timer \
+      netshield-backup.timer netshield-backup-copy.timer netshield-restore-test.timer
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+# Install as /etc/logrotate.d/netshield (root:root, mode 644).
+# NetShield reads these raw logs into its databases and never rotates them. Without this they grow until
+# the disk is full. The ingest code notices a log that became smaller than its saved position and starts
+# again at the top, which is what copytruncate produces. Trade-off: lines written between the last ingest pass
+# and the truncation (a few seconds at most) are not ingested; the databases keep everything already read.
+# The zeek path is the zeek_dir in /etc/netshield/corr.json; change it here if yours differs.
+/var/lib/netshield/ids/logs/*.json
+/var/lib/netshield/dns/run/query.log
+/var/lib/netshield/zeek/*.log
+/var/lib/netshield/scan/run/clamd.log
+{
+    su netshield netshield
+    daily
+    rotate 7
+    maxsize 100M
+    compress
+    delaycompress
+    copytruncate
+    missingok
+    notifempty
+    create 0600 netshield netshield
+}

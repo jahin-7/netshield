@@ -1,0 +1,24 @@
+# Keeps NetShield's response table in step with its database: ends expired actions, follows quarantined
+# devices to new addresses and reloads the table after a reboot. Without this service nothing is
+# blocked after a reboot (fails open, on purpose: a gateway that comes up blocking the wrong thing
+# is worse). It runs `nft` and `ip`, so it keeps CAP_NET_ADMIN; nothing else.
+# The system-call allow-list is left open until phase 11 has measured what `nft` needs under it.
+[Unit]
+Description=NetShield response reconcile loop
+After=nftables.service
+PartOf=netshield.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS response reconcile --follow --interval 10s
+Restart=always
+RestartSec=5
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallFilter=
+MemoryMax=128M
+
+[Install]
+WantedBy=netshield.target

@@ -1,0 +1,15 @@
+# The loopback file-upload endpoint for the scanner. NOT part of netshield.target: enable it only after
+# scripts/setup/root-setup-scan*.sh have created the noexec scan mount and the AppArmor profile, because
+# the scanner refuses to run without them. It starts ClamAV and YARA on demand, so it needs a larger
+# memory ceiling than the other control-plane units.
+[Unit]
+Description=NetShield file scanner endpoint
+
+[Service]
+ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS scan serve
+Restart=on-failure
+RestartSec=5
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

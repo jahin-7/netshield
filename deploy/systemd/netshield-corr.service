@@ -1,0 +1,16 @@
+# Correlates IDS alerts with DNS and Zeek metadata into scored findings.
+[Unit]
+Description=NetShield event correlation
+After=netshield-ids-ingest.service
+PartOf=netshield.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS corr ingest --follow --interval 5s
+Restart=always
+RestartSec=5
+MemoryMax=256M
+
+[Install]
+WantedBy=netshield.target

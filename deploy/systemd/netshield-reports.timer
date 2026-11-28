@@ -1,0 +1,12 @@
+[Unit]
+Description=Build due reports hourly (07:00 Dhaka is the first run that can see a finished day)
+PartOf=netshield.target
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+AccuracySec=1s
+
+[Install]
+WantedBy=netshield.target

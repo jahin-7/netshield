@@ -326,7 +326,6 @@ export const EndpointEvents = z.object({
   ),
 });
 
-export const Planned = z.object({ available: z.literal(false), screen: z.string(), planned_phase: z.string(), reason: z.string() });
 
 export const Settings = z.object({
   version: z.string(),
@@ -352,4 +351,98 @@ export const Settings = z.object({
 export type Settings = z.infer<typeof Settings>;
 export const Audit = z.object({
   entries: list(z.object({ id: z.number(), time: iso, user: z.string(), role: z.string().optional(), ip: z.string().optional(), event: z.string(), detail: z.unknown().optional() })),
+});
+
+export const ReportKind = z.enum(["daily-ops", "weekly-network", "weekly-security", "monthly-owner", "incident"]);
+export const ReportSummary = z.object({
+  id: z.string(),
+  kind: ReportKind,
+  title: z.string(),
+  subject: z.string().optional(),
+  generated_at: iso,
+  from: iso,
+  to: iso,
+  scheduled: z.boolean(),
+  warnings: z.number(),
+});
+export type ReportSummary = z.infer<typeof ReportSummary>;
+export const ReportList = z.object({ reports: list(ReportSummary), kinds: list(ReportKind), timezone: z.string(), damaged_files: z.number(), as_of: iso });
+
+export const ReportCoverage = z.object({
+  source: z.string(),
+  status: z.enum(["ok", "no-data", "not-configured", "error"]),
+  records: z.number(),
+  first: z.string().optional(),
+  last: z.string().optional(),
+  hours_with_data: z.number().optional(),
+  hours_in_window: z.number().optional(),
+  note: z.string().optional(),
+});
+export const ReportTable = z.object({ name: z.string(), columns: list(z.string()), rows: list(list(z.string())) });
+export const ReportSection = z.object({ title: z.string(), basis: z.enum(["measured", "inferred"]), note: z.string().optional(), tables: list(ReportTable) });
+export const ReportBody = z.object({
+  schema: z.number(),
+  kind: ReportKind,
+  title: z.string(),
+  subject: z.string().optional(),
+  generated_at: iso,
+  from: iso,
+  to: iso,
+  timezone: z.string(),
+  coverage: list(ReportCoverage),
+  warnings: list(z.string()),
+  sections: list(ReportSection),
+});
+export type ReportBody = z.infer<typeof ReportBody>;
+export const ReportView = z.object({ id: z.string(), report: ReportBody });
+export const ReportMade = z.object({ id: z.string() }).passthrough();
+
+export const NotifyEntry = z.object({
+  id: z.number(),
+  ref: z.string(),
+  ts: z.number(),
+  severity: z.string(),
+  source: z.string(),
+  title: z.string(),
+  status: z.string(),
+  attempts: z.number(),
+  error: z.string().optional(),
+  delivery_ts: z.number(),
+});
+export const Notifications = z.object({
+  enabled: z.boolean(),
+  settings: z.object({
+    min_level: z.string(),
+    quiet_start: z.string(),
+    quiet_end: z.string(),
+    timezone: z.string(),
+    critical_bypass_quiet: z.boolean(),
+    cooldown_minutes: z.number(),
+    max_per_hour: z.number(),
+    server: z.string(),
+    token_configured: z.boolean(),
+  }),
+  counts: counts,
+  inbox: list(NotifyEntry),
+});
+
+export const RemoteNode = z.object({
+  name: z.string(),
+  dns_name: z.string().optional(),
+  os: z.string().optional(),
+  ips: list(z.string()),
+  online: z.boolean(),
+  last_seen: z.string().optional(),
+  tags: list(z.string()),
+});
+export const Remote = z.object({
+  available: z.boolean(),
+  reason: z.string().optional(),
+  state: z.string().optional(),
+  self: RemoteNode.optional(),
+  peers: list(RemoteNode),
+  published: list(z.string()),
+  checks: list(z.object({ name: z.string(), state: z.enum(["ok", "warn", "bad", "unknown"]), detail: z.string() })),
+  access: list(z.object({ ts: z.string(), user: z.string(), ip: z.string(), event: z.string(), tailnet_user: z.string().optional() })),
+  as_of: iso,
 });

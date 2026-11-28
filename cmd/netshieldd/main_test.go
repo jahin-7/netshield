@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -44,5 +45,27 @@ func TestLoopbackOnly(t *testing.T) {
 		if got := loopbackOnly(addr) == nil; got != ok {
 			t.Errorf("%s: allowed=%v, want %v", addr, got, ok)
 		}
+	}
+}
+
+func TestReportsDueBuildsOnceThenNothing(t *testing.T) {
+	dir := t.TempDir()
+	run1 := func() string {
+		out, err := os.CreateTemp(dir, "out")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer out.Close()
+		if code := run([]string{"--state-dir", dir, "reports-due"}, out); code != 0 {
+			t.Fatalf("exit %d", code)
+		}
+		b, _ := os.ReadFile(out.Name())
+		return string(b)
+	}
+	if first := run1(); strings.Count(first, "built") != 4 {
+		t.Fatalf("first run: %q", first)
+	}
+	if second := run1(); !strings.Contains(second, "no reports due") {
+		t.Fatalf("second run: %q", second)
 	}
 }

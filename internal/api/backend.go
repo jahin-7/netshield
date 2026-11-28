@@ -32,9 +32,16 @@ type Backend struct {
 	StateDir string
 	Gateway  string // gateway configuration file
 
-	QoSPath, DiagPath, DNSPath, IDSPath, CorrPath, RespPath, ScanPath, EndpointPath string
+	NotifyPath, BackupPath, QoSPath, DiagPath, DNSPath, IDSPath, CorrPath, RespPath, ScanPath, EndpointPath string
 
 	Suricata, Unbound, UnboundCheck string
+
+	// DiskFree reports available and total bytes; tests replace it.
+	DiskFree func(path string) (avail, total uint64, err error)
+
+	Tailscale string // tailscale executable; empty means "tailscale"
+
+	ReportTZ string // display timezone for reports; empty means Asia/Dhaka
 
 	Run execx.Runner
 	Now func() time.Time

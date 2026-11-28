@@ -1,0 +1,9 @@
+[Unit]
+Description=NetShield notification worker
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS notify-run
+# Submits new alerts, retries failed pushes, sends the quiet-hours digest. Reaches ntfy over loopback or the tailnet.
+MemoryMax=128M
+TimeoutStartSec=120
