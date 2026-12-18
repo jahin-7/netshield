@@ -95,6 +95,9 @@ const (
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o700); err != nil { // as a real state directory is; the permission check flags anything wider
+		t.Fatal(err)
+	}
 	a, err := OpenAuth(filepath.Join(dir, "dashboard.db"))
 	if err != nil {
 		t.Fatal(err)

@@ -2,6 +2,9 @@ package api
 
 import (
 	"fmt"
+	"github.com/jahin-7/netshield/internal/dnsfilter"
+	"github.com/jahin-7/netshield/internal/ids"
+	"strings"
 	"syscall"
 	"time"
 
@@ -101,6 +104,8 @@ func (b *Backend) healthProtections() []Protection {
 		}
 		out = append(out, p)
 	}
+	out = append(out, b.checkProtections()...)
+	out = append(out, b.feedProtections()...)
 	h, err := b.Backups()
 	switch {
 	case err != nil:
@@ -130,6 +135,12 @@ func (b *Backend) healthAlerts() []notify.Alert {
 		}
 		out = append(out, notify.Alert{Ref: "disk:" + d.Level + ":" + day, Key: "disk", Severity: sev, Source: "health", Title: title})
 	}
+	if p := b.checkProtections(); p[0].State != "ok" || p[1].State != "ok" {
+		out = append(out, notify.Alert{Ref: "config:" + day, Key: "config", Severity: "high", Source: "health", Title: "A configuration or secret-file check is failing."})
+	}
+	if d, r := b.feedProblems(); len(d)+len(r) > 0 {
+		out = append(out, notify.Alert{Ref: "feeds:" + day, Key: "feeds", Severity: "high", Source: "health", Title: "A DNS feed or IDS rule update is stale or failing."})
+	}
 	if h, err := b.Backups(); err == nil && h != nil {
 		switch {
 		case h.Backup != nil && !h.Backup.OK:
@@ -141,5 +152,70 @@ func (b *Backend) healthAlerts() []notify.Alert {
 			out = append(out, notify.Alert{Ref: "restore:failed:" + h.RestoreTest.At.Format("20060102T1504"), Key: "backup", Severity: "high", Source: "health", Title: "The backup restore test failed."})
 		}
 	}
+	return out
+}
+
+// checkProtections turns the configuration and permission checks into Overview lines: one for the
+// configuration files, one for the permissions that protect the secrets. They only report; a bad file
+// never stops a service, because a typo in one optional file must not take the dashboard down.
+func (b *Backend) checkProtections() []Protection {
+	line := func(name string, cs []Check) Protection {
+		var bad []string
+		for _, c := range cs {
+			if c.State == "bad" {
+				bad = append(bad, c.Name)
+			}
+		}
+		if len(bad) == 0 {
+			return Protection{Name: name, State: "ok", Detail: "all checks pass"}
+		}
+		return Protection{Name: name, State: "degraded", Detail: "failing: " + strings.Join(bad, ", ") + " (run netshieldd doctor)"}
+	}
+	return []Protection{line("Configuration files", b.ConfigChecks()), line("Secret file permissions", b.Doctor())}
+}
+
+// feedProblems lists the DNS feeds and IDS rule sources that are stale, missing or whose latest update
+// failed. It reads only the metadata the updaters already record, and returns nothing on a machine where
+// DNS protection or the IDS is not configured: there is nothing to be stale there.
+func (b *Backend) feedProblems() (dns, rules []string) {
+	if has(b.DNSPath) {
+		if c, err := dnsfilter.LoadConfig(b.DNSPath); err == nil && len(c.Feeds) > 0 {
+			if sts, err := (dnsfilter.Store{Dir: b.path("dns")}).Status(c, b.now()); err == nil {
+				for _, s := range sts {
+					if s.State != "fresh" {
+						dns = append(dns, s.Name+" ("+s.State+")")
+					}
+				}
+			}
+		}
+	}
+	if has(b.IDSPath) {
+		if c, err := ids.LoadConfig(b.IDSPath); err == nil && len(c.RuleSources) > 0 {
+			if sts, err := (ids.RuleStore{Dir: b.path("ids")}).Status(c, b.now()); err == nil {
+				for _, s := range sts {
+					if s.State != "fresh" {
+						rules = append(rules, s.Name+" ("+s.State+")")
+					}
+				}
+			}
+		}
+	}
+	return dns, rules
+}
+
+func (b *Backend) feedProtections() []Protection {
+	dns, rules := b.feedProblems()
+	var out []Protection
+	add := func(name string, bad []string, configured bool) {
+		switch {
+		case !configured:
+		case len(bad) == 0:
+			out = append(out, Protection{Name: name, State: "ok", Detail: "all sources are fresh"})
+		default:
+			out = append(out, Protection{Name: name, State: "degraded", Detail: strings.Join(bad, ", ")})
+		}
+	}
+	add("DNS feeds", dns, has(b.DNSPath))
+	add("IDS rules", rules, has(b.IDSPath))
 	return out
 }

@@ -58,7 +58,11 @@ func TestBackupHealthAlerts(t *testing.T) {
 		t.Fatal("an unconfigured machine must not alert about backups")
 	}
 	b.BackupPath = filepath.Join(r.dir, "backup.json")
-	os.WriteFile(b.BackupPath, []byte("{}"), 0o600)
+	pw := filepath.Join(t.TempDir(), "restic-password")
+	os.WriteFile(pw, []byte("x\n"), 0o600)
+	valid := `{"version":1,"restic":"restic","repo":"` + filepath.Join(t.TempDir(), "repo") + `","password_file":"` + pw +
+		`","config_dir":"` + t.TempDir() + `","staging":"` + filepath.Join(t.TempDir(), "staging") + `","keep":{"daily":7,"weekly":4,"monthly":6},"min_free_mb":1}`
+	os.WriteFile(b.BackupPath, []byte(valid), 0o600)
 	al := b.healthAlerts()
 	if len(al) != 1 || !strings.HasPrefix(al[0].Ref, "backup:stale:") {
 		t.Fatalf("never backed up: %+v", al)

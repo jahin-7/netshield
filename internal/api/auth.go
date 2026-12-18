@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -105,6 +106,14 @@ func OpenAuth(path string) (*Auth, error) {
 		`CREATE INDEX IF NOT EXISTS audit_ts ON audit (ts)`,
 	} {
 		if _, err := db.Exec(s); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
+	// The audit log is a hash chain: each row carries the hash of the row before it. Rows written before the
+	// chain existed have an empty hash and are verified from the first chained row on.
+	for _, col := range []string{"prev", "hash"} {
+		if _, err := db.Exec(`ALTER TABLE audit ADD COLUMN ` + col + ` TEXT NOT NULL DEFAULT ''`); err != nil && !strings.Contains(err.Error(), "duplicate column") {
 			db.Close()
 			return nil, err
 		}
@@ -364,9 +373,73 @@ func (a *Auth) auditLocked(now time.Time, user, role, ip, event string, detail a
 	if detail == nil {
 		b = []byte("{}")
 	}
-	_, err = a.db.Exec(`INSERT INTO audit (ts, user, role, ip, event, detail) VALUES (?, ?, ?, ?, ?, ?)`,
-		now.Unix(), user, role, ip, event, string(b))
+	ctx := context.Background()
+	// BEGIN IMMEDIATE takes the write lock before the previous hash is read, so two processes (the daemon and
+	// the user command) cannot both chain onto the same row.
+	conn, err := a.db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, `BEGIN IMMEDIATE`); err != nil {
+		return err
+	}
+	var prev string
+	if err := conn.QueryRowContext(ctx, `SELECT hash FROM audit ORDER BY id DESC LIMIT 1`).Scan(&prev); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		conn.ExecContext(ctx, `ROLLBACK`)
+		return err
+	}
+	h := auditHash(prev, now.Unix(), user, role, ip, event, string(b))
+	if _, err := conn.ExecContext(ctx, `INSERT INTO audit (ts, user, role, ip, event, detail, prev, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		now.Unix(), user, role, ip, event, string(b), prev, h); err != nil {
+		conn.ExecContext(ctx, `ROLLBACK`)
+		return err
+	}
+	_, err = conn.ExecContext(ctx, `COMMIT`)
 	return err
+}
+
+func auditHash(prev string, ts int64, user, role, ip, event, detail string) string {
+	sum := sha256.Sum256([]byte(fmt.Sprintf("%s\x1f%d\x1f%s\x1f%s\x1f%s\x1f%s\x1f%s", prev, ts, user, role, ip, event, detail)))
+	return hex.EncodeToString(sum[:])
+}
+
+// AuditVerify walks the log from the oldest chained row. It returns the number of chained rows checked, the
+// hash of the newest row (keep it somewhere the database cannot reach, such as the backup report, to also
+// catch rows cut from the end) and an error naming the first row that does not fit: an edited row, a deleted
+// row or an inserted one. Rows written before the chain existed are skipped.
+func (a *Auth) AuditVerify() (checked int, head string, err error) {
+	rows, err := a.db.Query(`SELECT id, ts, user, role, ip, event, detail, prev, hash FROM audit ORDER BY id`)
+	if err != nil {
+		return 0, "", err
+	}
+	defer rows.Close()
+	chained := false
+	for rows.Next() {
+		var id, ts int64
+		var user, role, ip, event, detail, prev, hash string
+		if err := rows.Scan(&id, &ts, &user, &role, &ip, &event, &detail, &prev, &hash); err != nil {
+			return checked, head, err
+		}
+		if hash == "" {
+			if chained {
+				return checked, head, fmt.Errorf("audit row %d has no hash after chained rows: the log was tampered with", id)
+			}
+			continue
+		}
+		if chained && prev != head {
+			return checked, head, fmt.Errorf("audit row %d does not follow the row before it: a row was deleted or inserted", id)
+		}
+		if !chained && prev != "" {
+			return checked, head, fmt.Errorf("audit row %d is the first chained row but names a predecessor: rows before it were deleted", id)
+		}
+		if want := auditHash(prev, ts, user, role, ip, event, detail); want != hash {
+			return checked, head, fmt.Errorf("audit row %d was edited: its contents do not match its hash", id)
+		}
+		chained, head = true, hash
+		checked++
+	}
+	return checked, head, rows.Err()
 }
 
 // AuditLog returns the newest entries first.

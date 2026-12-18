@@ -30,6 +30,7 @@ const usage = `usage: netshieldd [flags] serve
        netshieldd [flags] user add NAME --role admin|viewer [--generate]   (password from stdin, or generated and printed once)
        netshieldd [flags] reports-due                                      (build scheduled reports that are due and not yet built; run by a timer)
        netshieldd [flags] notify-run                                       (submit new alerts, retry failed pushes, send the quiet-hours digest; run by a timer)
+       netshieldd [flags] config-check | doctor | audit-verify                            (validate every configuration file; check secret-file permissions; change nothing)
        netshieldd [flags] backup | backup-copy | restore-test              (encrypted nightly backup, weekly copy, and a restore drill; run by timers)
        netshieldd [flags] user list | passwd NAME | totp NAME | disable NAME | enable NAME
 
@@ -115,6 +116,29 @@ func run(args []string, out *os.File) int {
 		if err == nil {
 			fmt.Fprintln(out, "restore test passed")
 		}
+	case "config-check":
+		cs := be.ConfigChecks()
+		printChecks(out, cs)
+		if api.Bad(cs) {
+			err = errors.New("a configuration file is invalid; nothing was changed")
+		}
+	case "audit-verify":
+		var n int
+		var head string
+		if n, head, err = auth.AuditVerify(); err == nil {
+			fmt.Fprintf(out, "audit log intact: %d chained rows, head %s\n", n, head)
+		}
+	case "doctor":
+		cs := append(be.ConfigChecks(), be.Doctor()...)
+		if n, _, aerr := auth.AuditVerify(); aerr != nil {
+			cs = append(cs, api.Check{Name: "audit log", State: "bad", Detail: aerr.Error()})
+		} else {
+			cs = append(cs, api.Check{Name: "audit log", State: "ok", Detail: fmt.Sprintf("%d chained rows verify", n)})
+		}
+		printChecks(out, cs)
+		if api.Bad(cs) {
+			err = errors.New("one or more checks failed")
+		}
 	case "user":
 		err = userCmd(auth, fs.Args()[1:], out)
 	default:
@@ -126,6 +150,13 @@ func run(args []string, out *os.File) int {
 		return 1
 	}
 	return 0
+}
+
+// printChecks writes one line per check: state, name, detail.
+func printChecks(out *os.File, cs []api.Check) {
+	for _, c := range cs {
+		fmt.Fprintf(out, "%-14s %-26s %s\n", c.State, c.Name, c.Detail)
+	}
 }
 
 // loopbackOnly refuses anything that is not a loopback address, so the
