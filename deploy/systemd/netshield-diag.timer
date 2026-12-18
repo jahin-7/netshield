@@ -1,6 +1,6 @@
 [Unit]
 Description=Run diagnostics every 30 minutes
-PartOf=netshield.target
+PartOf=netshield-gateway.target
 
 [Timer]
 OnCalendar=*:0/30
@@ -9,4 +9,4 @@ RandomizedDelaySec=60
 AccuracySec=1s
 
 [Install]
-WantedBy=netshield.target
+WantedBy=netshield-gateway.target

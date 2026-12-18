@@ -1,8 +1,9 @@
 # Correlates IDS alerts with DNS and Zeek metadata into scored findings.
 [Unit]
+ConditionPathExists=/etc/netshield/gateway.json
 Description=NetShield event correlation
 After=netshield-ids-ingest.service
-PartOf=netshield.target
+PartOf=netshield-gateway.target
 StartLimitIntervalSec=300
 StartLimitBurst=10
 
@@ -13,4 +14,4 @@ RestartSec=5
 MemoryMax=256M
 
 [Install]
-WantedBy=netshield.target
+WantedBy=netshield-gateway.target

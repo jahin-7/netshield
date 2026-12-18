@@ -260,3 +260,47 @@ func TestResticConfigValidation(t *testing.T) {
 		}
 	}
 }
+
+// A killed restic leaves its lock behind and the next prune then refuses to run ("repository is already
+// locked"). This is what a power cut or a sandbox kill did on the host. The next backup must clear the
+// dead process's lock and finish.
+func TestBackupClearsALockLeftByAKilledRestic(t *testing.T) {
+	e := newEnv(t, nil)
+	ctx := context.Background()
+	if _, err := e.r.restic(ctx, "init"); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(e.cfg.Restic, "--repo", e.cfg.Repo, "--password-file", e.cfg.PasswordFile, "--no-cache", "--quiet",
+		"backup", "--stdin", "--stdin-filename", "held")
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	locks := filepath.Join(e.cfg.Repo, "locks")
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		if ents, _ := os.ReadDir(locks); len(ents) > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			cmd.Process.Kill()
+			t.Fatal("the held backup never took a lock")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	cmd.Process.Kill()
+	cmd.Wait()
+	in.Close()
+	if ents, _ := os.ReadDir(locks); len(ents) == 0 {
+		t.Fatal("the kill left no lock, so this test proves nothing")
+	}
+	if _, err := e.r.restic(ctx, "forget", "--prune", "--keep-last", "1"); err == nil {
+		t.Fatal("expected the stale lock to block a plain prune")
+	}
+	if err := e.r.Backup(ctx); err != nil {
+		t.Fatalf("backup after a killed restic: %v", err)
+	}
+}

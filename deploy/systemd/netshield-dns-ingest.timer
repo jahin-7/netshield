@@ -1,6 +1,6 @@
 [Unit]
 Description=Run the DNS ingest every minute
-PartOf=netshield.target
+PartOf=netshield-gateway.target
 
 [Timer]
 OnCalendar=minutely
@@ -9,4 +9,4 @@ RandomizedDelaySec=0
 AccuracySec=1s
 
 [Install]
-WantedBy=netshield.target
+WantedBy=netshield-gateway.target

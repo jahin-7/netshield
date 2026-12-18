@@ -1,7 +1,6 @@
 [Unit]
-Description=NetShield control plane
-Wants=netshield-api.service netshield-response.service netshield-ids-ingest.service netshield-corr.service netshield-endpoint.service \
-      netshield-dns-ingest.timer netshield-diag.timer netshield-reports.timer netshield-notify.timer \
+Description=NetShield control plane (dashboard, reports, notifications, backups)
+Wants=netshield-api.service netshield-reports.timer netshield-notify.timer \
       netshield-backup.timer netshield-backup-copy.timer netshield-restore-test.timer
 
 [Install]

@@ -147,6 +147,14 @@ func (r *Restic) restic(ctx context.Context, args ...string) (string, error) {
 	return r.Run.Run(ctx, "", r.Cfg.Restic, append(base, args...)...)
 }
 
+// unlock removes locks left by restic processes that no longer exist. A run that was killed (a
+// crash, a power cut, the restore drill under a bad sandbox) leaves its lock behind and every later
+// run then refuses to start. restic unlock without --remove-all never touches a live process's lock.
+// Its own failure is ignored: the real command that follows reports a broken repository itself.
+func (r *Restic) unlock(ctx context.Context) {
+	_, _ = r.restic(ctx, "unlock")
+}
+
 // skipDirs hold things that must not be backed up: quarantined files (they may
 // be malicious), the backup's own scratch space and earlier restore tests.
 var skipDirs = map[string]bool{"scan": true, "backup": true, "restore-test": true, "staging": true}
@@ -286,6 +294,7 @@ func (r *Restic) Backup(ctx context.Context) (err error) {
 		return err
 	}
 	st.Detail = fmt.Sprintf("%d bytes staged", n)
+	r.unlock(ctx)
 	out, err := r.restic(ctx, "backup", "--tag", "netshield", "--host", "netshield", "--json", r.Cfg.Staging)
 	if err != nil {
 		return fmt.Errorf("restic backup: %w", err)
@@ -330,6 +339,8 @@ func (r *Restic) Copy(ctx context.Context) (err error) {
 	if r.Cfg.CopyRepo == "" {
 		return errors.New("no copy_repo is configured")
 	}
+	r.unlock(ctx)
+	_, _ = r.Run.Run(ctx, "", r.Cfg.Restic, "--repo", r.Cfg.CopyRepo, "--password-file", r.Cfg.CopyPassword, "--no-cache", "--quiet", "unlock")
 	if _, err := r.Run.Run(ctx, "", r.Cfg.Restic, "--repo", r.Cfg.CopyRepo, "--password-file", r.Cfg.CopyPassword, "--no-cache", "--quiet",
 		"copy", "--from-repo", r.Cfg.Repo, "--from-password-file", r.Cfg.PasswordFile, "--tag", "netshield"); err != nil {
 		return fmt.Errorf("restic copy: %w", err)
@@ -347,6 +358,7 @@ func (r *Restic) Restore(ctx context.Context, target string) (stateDir string, e
 	if err := os.MkdirAll(target, 0o700); err != nil {
 		return "", err
 	}
+	r.unlock(ctx)
 	if _, err := r.restic(ctx, "restore", "latest", "--tag", "netshield", "--host", "netshield", "--target", target); err != nil {
 		return "", fmt.Errorf("restic restore: %w", err)
 	}

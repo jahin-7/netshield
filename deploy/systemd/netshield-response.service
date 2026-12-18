@@ -4,9 +4,10 @@
 # is worse). It runs `nft` and `ip`, so it keeps CAP_NET_ADMIN; nothing else.
 # The system-call allow-list is left open until phase 11 has measured what `nft` needs under it.
 [Unit]
+ConditionPathExists=/etc/netshield/gateway.json
 Description=NetShield response reconcile loop
 After=nftables.service
-PartOf=netshield.target
+PartOf=netshield-gateway.target
 StartLimitIntervalSec=300
 StartLimitBurst=10
 
@@ -21,4 +22,4 @@ SystemCallFilter=
 MemoryMax=128M
 
 [Install]
-WantedBy=netshield.target
+WantedBy=netshield-gateway.target

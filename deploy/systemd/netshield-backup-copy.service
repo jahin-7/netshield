@@ -3,6 +3,8 @@ Description=NetShield weekly backup copy
 
 [Service]
 Type=oneshot
+# Skipped (not failed) until backup.json names a copy_repo; the first run after you set one is the next timer tick.
+ExecCondition=/usr/bin/grep -qE '"copy_repo"[[:space:]]*:[[:space:]]*"[^"]+"' /etc/netshield/backup.json
 ExecStart=/usr/local/bin/netshieldd $NSD_ARGS backup-copy
 # The copy target and its credentials are set in /etc/netshield/backup.json by the owner.
 ReadWritePaths=/var/lib/netshield /var/backups/netshield

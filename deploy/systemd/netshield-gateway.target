@@ -1,0 +1,11 @@
+[Unit]
+Description=NetShield gateway role (response, IDS and DNS ingest, correlation, endpoint, diagnostics)
+# Not enabled on a machine that is only a server. Enable it in phase 12, once the gateway, IDS, DNS, QoS and
+# endpoint configuration files exist in /etc/netshield: sudo systemctl enable --now netshield-gateway.target
+# Each unit also has a ConditionPathExists on its configuration, so a missing file skips it instead of failing.
+After=netshield.target
+Wants=netshield-response.service netshield-ids-ingest.service netshield-corr.service netshield-endpoint.service \
+      netshield-dns-ingest.timer netshield-diag.timer
+
+[Install]
+WantedBy=multi-user.target

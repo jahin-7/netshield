@@ -1,8 +1,9 @@
 # Reads the Suricata eve.json that NetShield's IDS manager writes under the state directory. Running
 # Suricata itself on the physical interface is phase 12 and has its own unit then.
 [Unit]
+ConditionPathExists=/etc/netshield/gateway.json
 Description=NetShield IDS event ingest
-PartOf=netshield.target
+PartOf=netshield-gateway.target
 StartLimitIntervalSec=300
 StartLimitBurst=10
 
@@ -13,4 +14,4 @@ RestartSec=5
 MemoryMax=192M
 
 [Install]
-WantedBy=netshield.target
+WantedBy=netshield-gateway.target

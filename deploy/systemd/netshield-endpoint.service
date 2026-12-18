@@ -1,8 +1,10 @@
 # Receives Wazuh alerts on a loopback address (HMAC-authenticated webhook). A manager on another
 # machine reaches it through the private network, never through a public listener.
 [Unit]
+ConditionPathExists=/etc/netshield/gateway.json
+ConditionPathExists=/etc/netshield/endpoint.json
 Description=NetShield endpoint telemetry receiver
-PartOf=netshield.target
+PartOf=netshield-gateway.target
 StartLimitIntervalSec=300
 StartLimitBurst=10
 
@@ -13,4 +15,4 @@ RestartSec=5
 MemoryMax=128M
 
 [Install]
-WantedBy=netshield.target
+WantedBy=netshield-gateway.target

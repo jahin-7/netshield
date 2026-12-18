@@ -18,18 +18,22 @@ One system account, `netshield` (no login shell), owns all of it. Splitting priv
 
 | Unit | Type | When | Notes |
 |---|---|---|---|
-| `netshield-api` | service | always | loopback `127.0.0.1:8480`; published with Tailscale Serve |
-| `netshield-response` | service | always | blocks return after a reboot; `CAP_NET_ADMIN` |
-| `netshield-ids-ingest`, `netshield-corr` | service | always | read the IDS and Zeek logs into the databases |
-| `netshield-endpoint` | service | always | loopback webhook receiver for Wazuh |
-| `netshield-dns-ingest` | timer | every minute | |
-| `netshield-diag` | timer | every 30 minutes | never runs the bufferbloat test |
+| `netshield-api` | service | always (`netshield.target`) | loopback `127.0.0.1:8480`; published with Tailscale Serve |
+| `netshield-response` | service | always, **gateway target** | blocks return after a reboot; `CAP_NET_ADMIN` |
+| `netshield-ids-ingest`, `netshield-corr` | service | always, **gateway target** | read the IDS and Zeek logs into the databases |
+| `netshield-endpoint` | service | always, **gateway target** | loopback webhook receiver for Wazuh |
+| `netshield-dns-ingest` | timer | every minute | **gateway target** |
+| `netshield-diag` | timer | every 30 minutes | never runs the bufferbloat test; **gateway target** |
 | `netshield-reports` | timer | hourly | builds only finished periods that have no report yet |
 | `netshield-notify` | timer | every minute | |
 | `netshield-backup` | timer | 03:15 daily | |
-| `netshield-backup-copy` | timer | Sunday 04:30 | needs `copy_repo` in `backup.json` |
+| `netshield-backup-copy` | timer | Sunday 04:30 | skipped, not failed, until `backup.json` names a `copy_repo` |
 | `netshield-restore-test` | timer | Sunday 06:00 | |
 | `netshield-scan` | service | **not** in the target | enable only after the scan mount and AppArmor setup |
+
+**Two targets.** `netshield.target` is what a server needs: the API, reports, notifications and backups. `netshield-gateway.target` holds the units that exist only when this machine is the gateway (response, IDS and DNS ingest, correlation, endpoint, diagnostics). Enable it in phase 12, after their configuration files are in `/etc/netshield/`: `sudo systemctl enable --now netshield-gateway.target`. Each of those units also carries a `ConditionPathExists` on its configuration, so a missing file skips the unit (shown as inactive) instead of crash-looping. Found on the host: with everything in one target and no gateway configuration, `netshield-dns-ingest` failed about a thousand times.
+
+A killed restic leaves a lock that stops the next prune. The backup, copy and restore code runs `restic unlock` (stale locks only) first.
 
 `netshield-.service.d/10-hardening.conf` applies to every unit whose name starts with `netshield-`: non-root user, strict file-system protection, no new privileges, no capabilities, an allow-list of system calls with privileged and resource-control calls removed, no writable executable memory, address families limited to Unix and IP, 30 seconds to stop. Each unit file adds only what it needs.
 

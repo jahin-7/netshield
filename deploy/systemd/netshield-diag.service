@@ -1,4 +1,6 @@
 [Unit]
+ConditionPathExists=/etc/netshield/gateway.json
+ConditionPathExists=/etc/netshield/diag.json
 Description=NetShield network diagnostics run
 
 [Service]

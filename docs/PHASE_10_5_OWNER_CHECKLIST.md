@@ -71,13 +71,13 @@ Undo: `sudo systemctl disable --now ntfy`; set `"enabled": false`.
 
 ```bash
 cd ~/netshield/deploy/systemd
-sudo install -m 644 netshield*.service netshield*.timer netshield.target /etc/systemd/system/
+sudo install -m 644 netshield*.service netshield*.timer netshield*.target /etc/systemd/system/
 sudo install -d /etc/systemd/system/netshield-.service.d && sudo install -m 644 netshield-.service.d/10-hardening.conf /etc/systemd/system/netshield-.service.d/
 sudo install -m 644 ../logrotate/netshield /etc/logrotate.d/netshield
 sudo install -d /etc/systemd/journald.conf.d && sudo install -m 644 ../journald/netshield.conf /etc/systemd/journald.conf.d/ && sudo systemctl restart systemd-journald
 sudo systemctl daemon-reload
 systemd-analyze verify /etc/systemd/system/netshield*.service
-sudo systemctl enable --now netshield.target
+sudo systemctl enable --now netshield.target     # the server role; netshield-gateway.target is for phase 12
 ```
 Do not enable `netshield-scan.service` until the scan mount and AppArmor steps from phase 8 are done.
 Check: `systemctl list-timers 'netshield-*'` shows the timers; `systemctl status netshield-api` is active; `curl -s http://127.0.0.1:8480/api/v1/health` prints `{"status":"ok"}`.

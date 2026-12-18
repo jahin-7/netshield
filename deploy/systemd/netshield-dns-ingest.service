@@ -1,4 +1,5 @@
 [Unit]
+ConditionPathExists=/etc/netshield/gateway.json
 Description=NetShield DNS query log ingest (one pass)
 
 [Service]
