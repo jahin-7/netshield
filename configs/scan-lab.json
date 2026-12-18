@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "data_dir": "/var/lib/netshield/scan/lab",
+  "data_dir": "/var/lib/netshield-scan/lab",
   "require_noexec": true,
   "max_bytes": 26214400,
   "rate_per_minute": 30,

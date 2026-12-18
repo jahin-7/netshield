@@ -7,7 +7,7 @@ set -uo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 
 command -v clamd >/dev/null && command -v yara >/dev/null || { echo "clamd/yara missing: run 'sudo $root/scripts/setup/root-setup-scan.sh' first"; exit 2; }
-M=/var/lib/netshield/scan
+M=/var/lib/netshield-scan
 findmnt -n "$M" >/dev/null 2>&1 || { echo "$M is not a mount: run 'sudo $root/scripts/setup/root-setup-scan-mount.sh' first"; exit 2; }
 ls /var/lib/clamav/*.c[lv]d >/dev/null 2>&1 || { echo "no ClamAV signatures: run 'sudo $root/scripts/setup/root-setup-scan.sh' first"; exit 2; }
 

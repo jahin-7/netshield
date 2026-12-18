@@ -9,7 +9,7 @@ lab="$root/scripts/lab"
 # shellcheck source=../../scripts/lab/lib.sh
 . "$lab/lib.sh"
 
-M=/var/lib/netshield/scan
+M=/var/lib/netshield-scan
 findmnt -n "$M" >/dev/null 2>&1 && command -v clamd >/dev/null || { echo "ClamAV/noexec store missing: run the scan setup scripts first (docs/LAB_SETUP.md)"; exit 2; }
 command -v npm >/dev/null || { echo "npm is missing"; exit 2; }
 

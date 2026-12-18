@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-time root setup: let the AppArmor-confined clamd use NetShield's scan
 # store. Ubuntu confines /usr/sbin/clamd to /tmp, /var/lib/clamav and a few
-# other paths, so it cannot read its config from /var/lib/netshield/scan. Read
+# other paths, so it cannot read its config from NetShield's scan stores. Read
 # it, then run:
 #   sudo /home/jahin7/netshield/scripts/setup/root-setup-scan-apparmor.sh
 #   sudo /home/jahin7/netshield/scripts/setup/root-setup-scan-apparmor.sh --uninstall
@@ -10,8 +10,11 @@
 # Ubuntu provides for local additions to the profile, with exactly:
 #     /var/lib/netshield/scan/ r,
 #     /var/lib/netshield/scan/** rwk,
+#     /var/lib/netshield-scan/ r,
+#     /var/lib/netshield-scan/** rwk,
 # and reloads the profile. clamd stays confined; it gains read/write access to
-# that one directory tree (its config, socket, pid file, log) and nothing else.
+# the two scan stores (the gateway role's and the lab's: its config, socket, pid
+# file, log) and nothing else.
 # --uninstall removes the include file (after saving a copy if it had other
 # content) and reloads the profile.
 set -euo pipefail
@@ -42,6 +45,8 @@ cat >>"$LOCAL.new" <<RULES
 $BEGIN
 /var/lib/netshield/scan/ r,
 /var/lib/netshield/scan/** rwk,
+/var/lib/netshield-scan/ r,
+/var/lib/netshield-scan/** rwk,
 $END
 RULES
 mv "$LOCAL.new" "$LOCAL"
