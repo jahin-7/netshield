@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // pure-Go SQLite driver
+	"github.com/jahin-7/netshield/internal/sqlitedb"
 )
 
 // DB holds rules, the audit log, query history and false-positive reports.
@@ -16,7 +16,7 @@ type DB struct{ db *sql.DB }
 
 // OpenDB opens or creates the DNS database.
 func OpenDB(path string) (*DB, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
+	db, err := sqlitedb.Open(path)
 	if err != nil {
 		return nil, err
 	}

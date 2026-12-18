@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	_ "modernc.org/sqlite" // pure-Go SQLite driver
+	"github.com/jahin-7/netshield/internal/sqlitedb"
 )
 
 // DB holds the alert inbox and the delivery history.
@@ -24,7 +24,7 @@ const (
 
 // OpenDB opens or creates the notification database.
 func OpenDB(path string) (*DB, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
+	db, err := sqlitedb.Open(path)
 	if err != nil {
 		return nil, err
 	}

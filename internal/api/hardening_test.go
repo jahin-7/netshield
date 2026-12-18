@@ -276,3 +276,29 @@ func TestAuditChainAcceptsRowsWrittenBeforeTheChainAndConcurrentWriters(t *testi
 		t.Fatalf("legacy rows are skipped and 50 concurrent rows must chain: %d %v", n, err)
 	}
 }
+
+func TestDoctorFlagsReadableDatabasesAndForeignDirs(t *testing.T) {
+	b, _ := hardeningBackend(t)
+	db := filepath.Join(b.StateDir, "notify", "notify.db")
+	os.MkdirAll(filepath.Dir(db), 0o700)
+	if err := os.WriteFile(db, nil, 0o644); err != nil { // as a hand-run command with umask 022 leaves it
+		t.Fatal(err)
+	}
+	if c := find(b.Doctor(), "database files"); c.State != "bad" {
+		t.Fatalf("a world-readable database must be flagged: %+v", c)
+	}
+	os.Chmod(db, 0o600)
+	if c := find(b.Doctor(), "database files"); c.State != "ok" {
+		t.Fatalf("a private database must pass: %+v", c)
+	}
+	if os.Geteuid() == 0 {
+		return // root can read any directory
+	}
+	odd := filepath.Join(b.StateDir, "scan")
+	os.MkdirAll(odd, 0o700)
+	os.Chmod(odd, 0) // stands in for a directory owned by another account
+	defer os.Chmod(odd, 0o700)
+	if c := find(b.Doctor(), "state directory contents"); c.State != "bad" {
+		t.Fatalf("an unreadable directory in the state dir must be flagged: %+v", c)
+	}
+}

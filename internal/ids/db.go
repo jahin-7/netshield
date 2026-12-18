@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // pure-Go SQLite driver
+	"github.com/jahin-7/netshield/internal/sqlitedb"
 )
 
 // DB stores events, suppression rules, audit records and small bits of state.
@@ -17,7 +17,7 @@ type DB struct{ db *sql.DB }
 
 // OpenDB opens or creates the IDS database.
 func OpenDB(path string) (*DB, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
+	db, err := sqlitedb.Open(path)
 	if err != nil {
 		return nil, err
 	}

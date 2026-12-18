@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	_ "modernc.org/sqlite"
+	"github.com/jahin-7/netshield/internal/sqlitedb"
 )
 
 // Roles. A viewer can read every screen; only an admin can change anything.
@@ -86,7 +86,7 @@ type Auth struct {
 
 // OpenAuth opens or creates the dashboard database.
 func OpenAuth(path string) (*Auth, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
+	db, err := sqlitedb.Open(path)
 	if err != nil {
 		return nil, err
 	}

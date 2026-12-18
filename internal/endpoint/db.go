@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // pure-Go SQLite driver
+	"github.com/jahin-7/netshield/internal/sqlitedb"
 )
 
 // DB stores agents, events and the audit trail.
@@ -18,7 +18,7 @@ type DB struct {
 
 // OpenDB opens or creates the endpoint database.
 func OpenDB(path string) (*DB, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
+	db, err := sqlitedb.Open(path)
 	if err != nil {
 		return nil, err
 	}

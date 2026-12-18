@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	_ "modernc.org/sqlite" // pure-Go SQLite driver
+	"github.com/jahin-7/netshield/internal/sqlitedb"
 )
 
 // DB stores metadata records, findings and small bits of state.
@@ -15,7 +15,7 @@ type DB struct{ db *sql.DB }
 
 // OpenDB opens or creates the correlation database.
 func OpenDB(path string) (*DB, error) {
-	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)")
+	db, err := sqlitedb.Open(path)
 	if err != nil {
 		return nil, err
 	}
@@ -161,20 +161,6 @@ func (d *DB) ListMeta(f MetaFilter) ([]Meta, error) {
 	}
 	defer rows.Close()
 	return scanMeta(rows)
-}
-
-// MetaByID returns one record.
-func (d *DB) MetaByID(id int64) (*Meta, error) {
-	rows, err := d.db.Query(`SELECT `+metaCols+` FROM meta WHERE id = ?`, id)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	list, err := scanMeta(rows)
-	if err != nil || len(list) == 0 {
-		return nil, err
-	}
-	return &list[0], nil
 }
 
 // PruneMeta deletes records and findings older than the retention period.

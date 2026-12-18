@@ -184,14 +184,3 @@ func LatestBloat(stateDir string, maxAge time.Duration) *Bloat {
 	}
 	return &b
 }
-
-// CompareBloat describes the change between two results (before and after a
-// scheduler change).
-func CompareBloat(before, after *Bloat) string {
-	if before == nil || after == nil || before.LoadedAvgMS <= 0 {
-		return "no comparison available"
-	}
-	return fmt.Sprintf("loaded latency %.0f ms (%s) -> %.0f ms (%s), %.0f%% lower; throughput up %.1f -> %.1f Mbit/s, down %.1f -> %.1f Mbit/s",
-		before.LoadedAvgMS, orNone(before.Scheduler), after.LoadedAvgMS, orNone(after.Scheduler),
-		100*(before.LoadedAvgMS-after.LoadedAvgMS)/before.LoadedAvgMS, before.UpMbit, after.UpMbit, before.DownMbit, after.DownMbit)
-}

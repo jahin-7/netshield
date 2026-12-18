@@ -109,16 +109,6 @@ func TestRunBufferbloatRefusesWithoutAck(t *testing.T) {
 	}
 }
 
-func TestCompareBloat(t *testing.T) {
-	got := CompareBloat(&Bloat{LoadedAvgMS: 200, Scheduler: "fifo", UpMbit: 19, DownMbit: 19}, &Bloat{LoadedAvgMS: 20, Scheduler: "cake", UpMbit: 19, DownMbit: 19})
-	if !strings.Contains(got, "90% lower") {
-		t.Errorf("got %q", got)
-	}
-	if CompareBloat(nil, nil) != "no comparison available" {
-		t.Error("nil comparison")
-	}
-}
-
 func TestConfigValidation(t *testing.T) {
 	good := &Config{Version: 1, External: []Target{{Name: "a", Target: "10.0.0.1"}},
 		DNS: DNSConfig{Query: "x.test", Resolvers: []Target{{Name: "p", Target: "10.0.0.2", Primary: true}}}}

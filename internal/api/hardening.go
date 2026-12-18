@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/jahin-7/netshield/internal/backup"
 	"github.com/jahin-7/netshield/internal/config"
@@ -156,6 +158,7 @@ func (b *Backend) Doctor() []Check {
 			out = append(out, Check{n, "ok", fmt.Sprintf("mode %04o", m)})
 		}
 	}
+	out = append(out, b.databaseChecks()...)
 	if has(b.BackupPath) {
 		if c, err := backup.LoadResticConfig(b.BackupPath); err == nil {
 			if _, err := os.Stat(c.Staging); err == nil {
@@ -164,6 +167,40 @@ func (b *Backend) Doctor() []Check {
 				out = append(out, Check{"backup staging", "ok", "no plaintext left behind"})
 			}
 		}
+	}
+	return out
+}
+
+// databaseChecks walks the state directory and reports any database or journal that group or others
+// can read, and any directory the service cannot read (a leftover owned by another account).
+func (b *Backend) databaseChecks() []Check {
+	var loose, foreign []string
+	n := 0
+	_ = filepath.WalkDir(b.StateDir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if p != b.StateDir {
+				foreign = append(foreign, p)
+			}
+			return fs.SkipDir
+		}
+		if d.IsDir() || !(strings.HasSuffix(p, ".db") || strings.HasSuffix(p, ".db-journal")) {
+			return nil
+		}
+		n++
+		if st, err := d.Info(); err == nil && st.Mode().Perm()&0o077 != 0 {
+			loose = append(loose, fmt.Sprintf("%s (%04o)", p, st.Mode().Perm()))
+		}
+		return nil
+	})
+	var out []Check
+	switch {
+	case len(loose) > 0:
+		out = append(out, Check{"database files", "bad", "group or others can read: " + strings.Join(loose, ", ") + "; restarting the service tightens them"})
+	default:
+		out = append(out, Check{"database files", "ok", fmt.Sprintf("%d private", n)})
+	}
+	if len(foreign) > 0 {
+		out = append(out, Check{"state directory contents", "bad", "the service cannot read " + strings.Join(foreign, ", ") + ": owned by another account"})
 	}
 	return out
 }
