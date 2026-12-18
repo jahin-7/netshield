@@ -12,9 +12,12 @@ fail=0
 run() { echo "==> $*"; "$@" || fail=1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-for f in scripts/*.sh scripts/setup/*.sh scripts/recovery/*.sh scripts/lab/lab-* scripts/lab/*.sh tests/lab/*.sh .githooks/*; do
+for f in scripts/*.sh scripts/setup/*.sh scripts/recovery/*.sh scripts/lab/lab-* scripts/lab/*.sh tests/lab/*.sh deploy/install/*.sh tests/install/*.sh .githooks/*; do
   [ -f "$f" ] && run bash -n "$f"
 done
+
+# upgrade, rollback and uninstall, in a sandbox (no root, a fake systemctl)
+run bash tests/install/test_install.sh
 
 if [ -f go.mod ] && have go; then
   out="$(gofmt -l . 2>/dev/null)"
