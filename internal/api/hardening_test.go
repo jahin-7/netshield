@@ -277,7 +277,7 @@ func TestAuditChainAcceptsRowsWrittenBeforeTheChainAndConcurrentWriters(t *testi
 	}
 }
 
-func TestDoctorFlagsReadableDatabasesAndForeignDirs(t *testing.T) {
+func TestDoctorFlagsReadableDatabases(t *testing.T) {
 	b, _ := hardeningBackend(t)
 	db := filepath.Join(b.StateDir, "notify", "notify.db")
 	os.MkdirAll(filepath.Dir(db), 0o700)
@@ -288,17 +288,12 @@ func TestDoctorFlagsReadableDatabasesAndForeignDirs(t *testing.T) {
 		t.Fatalf("a world-readable database must be flagged: %+v", c)
 	}
 	os.Chmod(db, 0o600)
-	if c := find(b.Doctor(), "database files"); c.State != "ok" {
-		t.Fatalf("a private database must pass: %+v", c)
-	}
-	if os.Geteuid() == 0 {
-		return // root can read any directory
-	}
-	odd := filepath.Join(b.StateDir, "scan")
-	os.MkdirAll(odd, 0o700)
-	os.Chmod(odd, 0) // stands in for a directory owned by another account
-	defer os.Chmod(odd, 0o700)
-	if c := find(b.Doctor(), "state directory contents"); c.State != "bad" {
-		t.Fatalf("an unreadable directory in the state dir must be flagged: %+v", c)
+	// the scanner's store is owned by another account; the walk skips it without failing
+	scan := filepath.Join(b.StateDir, "scan")
+	os.MkdirAll(scan, 0o700)
+	os.Chmod(scan, 0)
+	defer os.Chmod(scan, 0o700)
+	if cs := b.Doctor(); Bad(cs) {
+		t.Fatalf("private databases and an unreadable scan store must pass: %+v", cs)
 	}
 }

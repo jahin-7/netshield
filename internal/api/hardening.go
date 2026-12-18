@@ -172,15 +172,13 @@ func (b *Backend) Doctor() []Check {
 }
 
 // databaseChecks walks the state directory and reports any database or journal that group or others
-// can read, and any directory the service cannot read (a leftover owned by another account).
+// can read. Directories the service cannot read are skipped: the file scanner's noexec store is owned
+// by the operator's account by design.
 func (b *Backend) databaseChecks() []Check {
-	var loose, foreign []string
+	var loose []string
 	n := 0
 	_ = filepath.WalkDir(b.StateDir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
-			if p != b.StateDir {
-				foreign = append(foreign, p)
-			}
 			return fs.SkipDir
 		}
 		if d.IsDir() || !(strings.HasSuffix(p, ".db") || strings.HasSuffix(p, ".db-journal")) {
@@ -192,15 +190,8 @@ func (b *Backend) databaseChecks() []Check {
 		}
 		return nil
 	})
-	var out []Check
-	switch {
-	case len(loose) > 0:
-		out = append(out, Check{"database files", "bad", "group or others can read: " + strings.Join(loose, ", ") + "; restarting the service tightens them"})
-	default:
-		out = append(out, Check{"database files", "ok", fmt.Sprintf("%d private", n)})
+	if len(loose) > 0 {
+		return []Check{{"database files", "bad", "group or others can read: " + strings.Join(loose, ", ") + "; restarting the service tightens them"}}
 	}
-	if len(foreign) > 0 {
-		out = append(out, Check{"state directory contents", "bad", "the service cannot read " + strings.Join(foreign, ", ") + ": owned by another account"})
-	}
-	return out
+	return []Check{{"database files", "ok", fmt.Sprintf("%d private", n)}}
 }
