@@ -1,7 +1,11 @@
 .PHONY: check hooks build web web-audit test test-go test-lab bench-qos lab-up lab-down
 
+# The version is the git revision (with "-dirty" when the tree has uncommitted changes), so an upgrade and
+# `netshieldd -version` say which build is installed.
+VERSION ?= $(shell git describe --always --dirty 2>/dev/null || echo dev)
+
 build:
-	go build -o bin/netshieldd ./cmd/netshieldd
+	go build -ldflags "-X main.version=$(VERSION)" -o bin/netshieldd ./cmd/netshieldd
 	go build -o bin/netshieldctl ./cmd/netshieldctl
 
 web:

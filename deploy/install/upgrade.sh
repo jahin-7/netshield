@@ -3,14 +3,14 @@
 # has been checked against the live configuration and a backup has succeeded. If the new version does not
 # become healthy, the previous one is put back automatically.
 #
-#   go build -o bin/ ./cmd/... && npm --prefix apps/dashboard run build
+#   make build && npm --prefix apps/dashboard run build
 #   sudo deploy/install/upgrade.sh
 set -Eeuo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 need_root "$@"
 
 NEW_D="$SRC/bin/netshieldd"; NEW_C="$SRC/bin/netshieldctl"; NEW_WEB="$SRC/apps/dashboard/dist"
-[ -x "$NEW_D" ] && [ -x "$NEW_C" ] || die "build first: go build -o bin/ ./cmd/..."
+[ -x "$NEW_D" ] && [ -x "$NEW_C" ] || die "build first: make build && npm --prefix apps/dashboard run build"
 [ -f "$NEW_WEB/index.html" ] || die "build the dashboard first: npm --prefix apps/dashboard run build"
 
 log "1. check the new build against the live configuration (nothing is changed yet)"

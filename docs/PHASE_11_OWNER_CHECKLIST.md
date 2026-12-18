@@ -6,7 +6,7 @@ Phase 11 is built and tested in the lab (`docs/HARDENING_TESTS.md`). These steps
 
 ```bash
 cd ~/netshield
-go build -o bin/ ./cmd/... && npm --prefix apps/dashboard run build
+make build && npm --prefix apps/dashboard run build
 sudo deploy/install/upgrade.sh
 ```
 Expected: steps 1 to 5 print, ending `healthy: upgraded from ... to ...`. A backup runs first; if anything fails it says so and changes nothing, or rolls back by itself. Check `curl -s http://127.0.0.1:8480/api/v1/health` prints `{"status":"ok"}`.
