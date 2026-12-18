@@ -14,12 +14,10 @@ Expected: steps 1 to 5 print, ending `healthy: upgraded from ... to ...`. A back
 ## 2. The new checks
 
 ```bash
-ARGS=$(sed -n 's/^NSD_ARGS=//p' /etc/netshield/netshield.env)
-sudo -u netshield netshieldd $ARGS config-check
-sudo -u netshield netshieldd $ARGS doctor
-sudo -u netshield netshieldd $ARGS audit-verify
+sudo systemctl start netshield-doctor
+journalctl -u netshield-doctor -n 40 --no-pager -o cat
 ```
-Expected: no line starting `bad`. Lines starting `not-configured` are normal (gateway files do not exist on this machine). If `doctor` says a secret file is too open, `sudo chmod 600` that file and run it again. Open the dashboard Overview: "Configuration files", "Secret file permissions", "Backups" and "Disk space" should all be ok.
+Expected: no line starting `bad`, and a last line `audit log intact: N chained rows`. Lines starting `not-configured` are normal (gateway files do not exist on this machine). If `doctor` says a secret file is too open, `sudo chmod 600` that file and run it again. Open the dashboard Overview: "Configuration files", "Secret file permissions", "Backups" and "Disk space" should all be ok.
 
 ## 3. Rotate the secrets that appeared in the setup chat
 

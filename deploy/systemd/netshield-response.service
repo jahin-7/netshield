@@ -1,8 +1,10 @@
 # Keeps NetShield's response table in step with its database: ends expired actions, follows quarantined
 # devices to new addresses and reloads the table after a reboot. Without this service nothing is
 # blocked after a reboot (fails open, on purpose: a gateway that comes up blocking the wrong thing
-# is worse). It runs `nft` and `ip`, so it keeps CAP_NET_ADMIN; nothing else.
-# The system-call allow-list is left open until phase 11 has measured what `nft` needs under it.
+# is worse). It runs `nft` and `ip`, so it gets CAP_NET_ADMIN and netlink from
+# netshield-response.service.d/20-privileges.conf (a unit file cannot set them: see netshield-api.service).
+# Measured in phase 11: strace of nft and ip in a lab namespace shows no system call outside the shared
+# allow-list, so this unit keeps the shared system-call filter.
 [Unit]
 ConditionPathExists=/etc/netshield/gateway.json
 Description=NetShield response reconcile loop
@@ -15,10 +17,6 @@ StartLimitBurst=10
 ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS response reconcile --follow --interval 10s
 Restart=always
 RestartSec=5
-CapabilityBoundingSet=CAP_NET_ADMIN
-AmbientCapabilities=CAP_NET_ADMIN
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
-SystemCallFilter=
 MemoryMax=128M
 
 [Install]

@@ -33,8 +33,7 @@ mkdir -p "$SNAP/bin" "$SNAP/units"; chmod 700 "$ROLLBACK_DIR" "$SNAP"
 for b in netshieldd netshieldctl; do [ -e "$BIN_DIR/$b" ] && cp -p "$BIN_DIR/$b" "$SNAP/bin/"; done
 [ -d "$SHARE_DIR/dashboard" ] && cp -a "$SHARE_DIR/dashboard" "$SNAP/dashboard"
 for f in $(unit_files); do cp -a "$UNIT_DIR/$f" "$SNAP/units/"; done
-[ -d "$UNIT_DIR/netshield-.service.d" ] && cp -a "$UNIT_DIR/netshield-.service.d" "$SNAP/units/"
-[ -d "$UNIT_DIR/netshield-restore-test.service.d" ] && cp -a "$UNIT_DIR/netshield-restore-test.service.d" "$SNAP/units/"
+for d in "$UNIT_DIR"/netshield-*.service.d; do [ -d "$d" ] && cp -a "$d" "$SNAP/units/"; done
 { "$BIN_DIR/netshieldd" --version 2>/dev/null || echo unknown; } > "$SNAP/version"
 log "   saved to $SNAP"
 
@@ -54,9 +53,11 @@ rm -rf "$SHARE_DIR/dashboard.new"; mkdir -p "$SHARE_DIR"; cp -a "$NEW_WEB" "$SHA
 rm -rf "$SHARE_DIR/dashboard"; mv "$SHARE_DIR/dashboard.new" "$SHARE_DIR/dashboard"
 D="$SRC/deploy/systemd"
 install -m 644 "$D"/netshield*.service "$D"/netshield*.timer "$D"/netshield*.target "$UNIT_DIR"/
-install -d "$UNIT_DIR/netshield-.service.d" "$UNIT_DIR/netshield-restore-test.service.d"
-install -m 644 "$D/netshield-.service.d/10-hardening.conf" "$UNIT_DIR/netshield-.service.d/"
-install -m 644 "$D/netshield-restore-test.service.d/20-restore.conf" "$UNIT_DIR/netshield-restore-test.service.d/"
+# every per-unit drop-in directory the checkout ships (the shared hardening one and the 20-*.conf overrides).
+# Drop-ins you installed yourself, such as the gateway-role one, are left alone.
+for d in "$D"/netshield-*.service.d; do
+  n=$(basename "$d"); install -d "$UNIT_DIR/$n"; install -m 644 "$d"/*.conf "$UNIT_DIR/$n"/
+done
 install -m 644 "$SRC/deploy/logrotate/netshield" "$LOGROTATE_DIR/netshield"
 
 trap - ERR

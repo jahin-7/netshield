@@ -12,9 +12,12 @@ fail=0
 run() { echo "==> $*"; "$@" || fail=1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-for f in scripts/*.sh scripts/setup/*.sh scripts/recovery/*.sh scripts/lab/lab-* scripts/lab/*.sh tests/lab/*.sh deploy/install/*.sh tests/install/*.sh .githooks/*; do
+for f in scripts/*.sh scripts/setup/*.sh scripts/recovery/*.sh scripts/lab/lab-* scripts/lab/*.sh tests/lab/*.sh deploy/install/*.sh tests/install/*.sh tests/deploy/*.sh .githooks/*; do
   [ -f "$f" ] && run bash -n "$f"
 done
+
+# no unit file may set a directive that the shared hardening drop-in overrides
+run bash tests/deploy/test_shadowed_directives.sh
 
 # upgrade, rollback and uninstall, in a sandbox (no root, a fake systemctl)
 run bash tests/install/test_install.sh

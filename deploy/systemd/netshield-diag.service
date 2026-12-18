@@ -6,11 +6,7 @@ Description=NetShield network diagnostics run
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/netshieldctl $NSC_ARGS diag run
-# `ping` needs CAP_NET_RAW when it cannot use unprivileged ICMP sockets. The bufferbloat test saturates the
-# link and is never scheduled.
-AmbientCapabilities=CAP_NET_RAW
-CapabilityBoundingSet=CAP_NET_RAW
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
-SystemCallFilter=
+# The bufferbloat test saturates the link and is never scheduled. Capabilities and the system-call filter for
+# `ping` are in netshield-diag.service.d/20-privileges.conf.
 MemoryMax=192M
 TimeoutStartSec=300

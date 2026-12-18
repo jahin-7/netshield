@@ -25,7 +25,7 @@ log "2. remove programs, dashboard, units and log settings"
 rm -f "$BIN_DIR/netshieldd" "$BIN_DIR/netshieldctl"
 rm -rf "$SHARE_DIR/dashboard"; rmdir "$SHARE_DIR" 2>/dev/null || true
 for f in $(unit_files); do rm -f "$UNIT_DIR/$f"; done
-rm -rf "$UNIT_DIR/netshield-.service.d" "$UNIT_DIR/netshield-restore-test.service.d"
+rm -rf "$UNIT_DIR"/netshield-*.service.d
 rm -f "$LOGROTATE_DIR/netshield" "$JOURNALD_DIR/netshield.conf"
 "$SYSTEMCTL" daemon-reload; "$SYSTEMCTL" reset-failed 2>/dev/null || true
 

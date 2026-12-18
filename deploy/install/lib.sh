@@ -44,6 +44,8 @@ restore_snapshot() {
   if [ -d "$s/dashboard" ]; then rm -rf "$SHARE_DIR/dashboard"; mkdir -p "$SHARE_DIR"; cp -a "$s/dashboard" "$SHARE_DIR/dashboard"; fi
   if [ -d "$s/units" ]; then
     for f in $(unit_files); do [ -e "$s/units/$f" ] || rm -f "$UNIT_DIR/$f"; done
+    # drop-in directories that did not exist in the snapshot came with the new version: remove them
+    for d in "$UNIT_DIR"/netshield-*.service.d; do [ -d "$d" ] && [ ! -d "$s/units/$(basename "$d")" ] && rm -rf "$d"; done
     cp -a "$s/units"/. "$UNIT_DIR"/
   fi
   restart_services

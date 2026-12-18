@@ -23,6 +23,7 @@ new_sandbox() {
   echo v1 > "$UNIT_DIR/netshield-.service.d/10-hardening.conf"
   echo secret > "$STATE_DIR/dashboard.db"; echo '{}' > "$ETC_DIR/notify.json"; echo r > "$BACKUP_DIR/repo"
   # the checkout holds v2
+  mkdir -p "$SRC/deploy/systemd/netshield-response.service.d"; echo v2 > "$SRC/deploy/systemd/netshield-response.service.d/20-privileges.conf"
   mkdir -p "$SRC/bin" "$SRC/apps/dashboard/dist" "$SRC/deploy/systemd/netshield-.service.d" "$SRC/deploy/systemd/netshield-restore-test.service.d" "$SRC/deploy/logrotate"
   fake_bin "$SRC/bin/netshieldd" v2 "${CFG_EXIT:-0}"; fake_bin "$SRC/bin/netshieldctl" v2
   echo v2 > "$SRC/apps/dashboard/dist/index.html"
@@ -45,16 +46,20 @@ UP="$REPO/deploy/install/upgrade.sh"; RB="$REPO/deploy/install/rollback.sh"; UN=
 
 echo "== good upgrade"
 new_sandbox
+mkdir -p "$UNIT_DIR/netshield-gw.service.d"; echo mine > "$UNIT_DIR/netshield-gw.service.d/20-mine.conf"
 out=$("$UP" 2>&1); rc=$?
 check "upgrade succeeds ($rc: $out)" eq $rc 0
 check "binary is v2" eq "$("$BIN_DIR/netshieldd" --version)" v2
 check "dashboard replaced" eq "$(cat "$SHARE_DIR/dashboard/index.html")" v2
 check "unit replaced" eq "$(cat "$UNIT_DIR/netshield-api.service")" v2
 check "hardening drop-in replaced" eq "$(cat "$UNIT_DIR/netshield-.service.d/10-hardening.conf")" v2
+check "a per-unit privileges drop-in is installed" eq "$(cat "$UNIT_DIR/netshield-response.service.d/20-privileges.conf")" v2
 check "one snapshot kept" eq "$(snaps)" 1
 check "snapshot holds v1 binary" eq "$("$ROLLBACK_DIR"/*/bin/netshieldd --version)" v1
 check "backup ran before the restart" bash -c "grep -n 'start netshield-backup' '$CALLS' | head -1 | cut -d: -f1 | { read b; r=\$(grep -n 'restart netshield-api' '$CALLS' | head -1 | cut -d: -f1); [ \"\$b\" -lt \"\$r\" ]; }"
 check "state and config untouched" eq "$(cat "$STATE_DIR/dashboard.db")$(cat "$ETC_DIR/notify.json")" 'secret{}'
+
+check "a drop-in you installed yourself survives an upgrade" bash -c "[ -e '$UNIT_DIR/netshield-gw.service.d/20-mine.conf' ]"
 
 echo "== manual rollback after a good upgrade"
 out=$("$RB" 2>&1); rc=$?
@@ -63,6 +68,7 @@ check "binary back to v1" eq "$("$BIN_DIR/netshieldd" --version)" v1
 check "dashboard back to v1" eq "$(cat "$SHARE_DIR/dashboard/index.html")" v1
 check "unit back to v1" eq "$(cat "$UNIT_DIR/netshield-api.service")" v1
 check "a unit added by the upgrade is removed" bash -c "[ ! -e '$UNIT_DIR/netshield.target' ]"
+check "a drop-in directory added by the upgrade is removed" bash -c "[ ! -e '$UNIT_DIR/netshield-response.service.d' ]"
 check "--list shows the snapshot" eq "$("$RB" --list | wc -l | tr -d ' ')" 1
 check "a path is refused" bash -c "! '$RB' ../x >/dev/null 2>&1"
 
@@ -90,6 +96,7 @@ check "upgrade reports failure" bash -c "[ $rc -ne 0 ]"
 check "binary rolled back to v1" eq "$("$BIN_DIR/netshieldd" --version)" v1
 check "dashboard rolled back" eq "$(cat "$SHARE_DIR/dashboard/index.html")" v1
 check "unit rolled back" eq "$(cat "$UNIT_DIR/netshield-api.service")" v1
+check "the new drop-in directory is gone after the rollback" bash -c "[ ! -e '$UNIT_DIR/netshield-response.service.d' ]"
 check "the message says it rolled back" bash -c "echo '$out' | grep -q 'rolling back'"
 
 echo "== the install fails part-way: rolled back, not left half-installed"
@@ -108,7 +115,7 @@ new_sandbox; "$UP" >/dev/null 2>&1
 out=$("$UN" 2>&1); rc=$?
 check "uninstall succeeds ($rc)" eq $rc 0
 check "programs removed" bash -c "[ ! -e '$BIN_DIR/netshieldd' ] && [ ! -e '$SHARE_DIR/dashboard' ]"
-check "units removed" bash -c "[ -z \"\$(ls '$UNIT_DIR' | grep netshield)\" ]"
+check "units and drop-in directories removed" bash -c "[ -z \"\$(ls '$UNIT_DIR' | grep netshield)\" ]"
 check "data and config and backups kept" eq "$(cat "$STATE_DIR/dashboard.db")$(cat "$ETC_DIR/notify.json")$(cat "$BACKUP_DIR/repo")" 'secret{}r'
 out=$(echo nope | "$UN" --purge-data 2>&1); rc=$?
 check "purge without the confirmation refuses" bash -c "[ $rc -ne 0 ] && [ -e '$STATE_DIR/dashboard.db' ]"

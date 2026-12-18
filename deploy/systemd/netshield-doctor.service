@@ -1,0 +1,11 @@
+[Unit]
+Description=NetShield self-check (configuration, secret-file permissions, audit log)
+
+[Service]
+Type=oneshot
+# Run on demand: sudo systemctl start netshield-doctor; journalctl -u netshield-doctor -n 40 --no-pager -o cat
+# It changes nothing. It fails (so the unit shows failed) if any check is bad.
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS doctor
+ExecStart=/usr/local/bin/netshieldd $NSD_ARGS audit-verify
+MemoryMax=128M
+TimeoutStartSec=120

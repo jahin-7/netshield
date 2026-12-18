@@ -1,8 +1,11 @@
 # The dashboard's API and web files, on a loopback address only. Publish it to your devices with
 # Tailscale Serve (deploy/tailscale/README.md); never forward a port to it.
 # A crash or stop of this service does not affect forwarding.
-# Until the phase 11 privilege split, the firewall and DNS actions run in this process, so it keeps
-# CAP_NET_ADMIN and netlink access. Nothing else in the control plane has them.
+# On a server that is not the gateway this service runs with NO capabilities and no netlink access
+# (verified: CapEff and CapBnd are 0). The firewall and DNS actions in the dashboard need CAP_NET_ADMIN, so
+# the gateway role adds it with gateway-role/netshield-api.service.d/20-gateway-caps.conf (phase 12).
+# Capabilities live in drop-ins, never here: systemd applies the shared netshield-.service.d/10-hardening.conf
+# AFTER the unit file, and it resets them. tests/deploy/test_shadowed_directives.sh enforces this.
 [Unit]
 Description=NetShield dashboard and API
 PartOf=netshield.target
@@ -13,10 +16,6 @@ StartLimitBurst=5
 ExecStart=/usr/local/bin/netshieldd $NSD_ARGS --web /usr/local/share/netshield/dashboard --listen 127.0.0.1:8480 serve
 Restart=on-failure
 RestartSec=5
-CapabilityBoundingSet=CAP_NET_ADMIN
-AmbientCapabilities=CAP_NET_ADMIN
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
-SystemCallFilter=
 MemoryHigh=384M
 MemoryMax=512M
 OOMScoreAdjust=-200

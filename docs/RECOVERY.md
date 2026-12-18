@@ -11,10 +11,9 @@ systemctl --failed --no-pager                         # anything NetShield-relat
 systemctl status netshield-api --no-pager
 journalctl -u netshield-api -n 50 --no-pager
 curl -s http://127.0.0.1:8480/api/v1/health           # {"status":"ok"} when the API is up
-sudo -u netshield netshieldd --state-dir /var/lib/netshield --config /etc/netshield/gateway.json \
-     --notify /etc/netshield/notify.json --backup /etc/netshield/backup.json doctor
+sudo systemctl start netshield-doctor; journalctl -u netshield-doctor -n 40 --no-pager -o cat
 ```
-`doctor` lists every configuration file, every secret-file permission, leftover backup plaintext and the audit chain. A line that starts `bad` is the problem; `not-configured` is normal for files you do not use. (Use the same flags as `NSD_ARGS` in `/etc/netshield/netshield.env`.)
+`doctor` lists every configuration file, every secret-file permission, leftover backup plaintext and the audit chain. A line that starts `bad` is the problem; `not-configured` is normal for files you do not use.
 
 ## 2. Cannot sign in to the dashboard
 
