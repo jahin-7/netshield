@@ -17,6 +17,13 @@ export function utcISO(iso?: string): string {
 export function utcUnix(s?: number): string {
   return s ? new Date(s * 1000).toISOString() : "";
 }
+// Intrusion-detection alerts and findings carry millisecond timestamps.
+export function fmtMs(ms?: number): string {
+  return ms ? dateTime.format(new Date(ms)) : "—";
+}
+export function utcMs(ms?: number): string {
+  return ms ? new Date(ms).toISOString() : "";
+}
 
 export function ago(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));

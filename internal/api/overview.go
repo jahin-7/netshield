@@ -50,7 +50,7 @@ func (b *Backend) Overview(ctx context.Context) *Overview {
 		}
 	}
 
-	since := now.Add(-24 * time.Hour).Unix()
+	since := now.Add(-24 * time.Hour).UnixMilli() // alert times are in milliseconds
 	if al, err := b.Alerts(AlertQuery{Limit: 1000}); err != nil {
 		note("alerts: " + err.Error())
 	} else {

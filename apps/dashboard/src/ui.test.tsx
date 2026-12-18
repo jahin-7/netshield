@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api/client";
 import { ActionDialog, ErrorBox, Gate } from "./components/ui";
-import { agoUnix, bytes, fmtISO, isSet, kbit } from "./format";
+import { agoUnix, bytes, fmtISO, isSet, kbit, utcMs } from "./format";
 import type { Resource } from "./hooks";
 
 afterEach(cleanup);
@@ -95,6 +95,10 @@ describe("format", () => {
     expect(kbit(undefined)).toBe("—");
     expect(agoUnix(0)).toBe("never");
     expect(agoUnix(1000, 1000 * 1000 + 120000)).toBe("2 min ago");
+  });
+  it("reads alert times as milliseconds", () => {
+    expect(utcMs(1797622478000)).toBe("2026-12-18T19:34:38.000Z");
+    expect(utcMs(0)).toBe("");
   });
 });
 

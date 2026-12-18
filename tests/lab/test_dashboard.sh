@@ -243,4 +243,47 @@ check "the host network was not touched" test "$before" = "$(host_snapshot)"
 
 echo
 echo "dashboard: passed=$pass failed=$failn"
+
+# DEMO_HOLD=<dir>: after the checks, keep the lab and its dashboard running for a demonstration. A demo admin
+# account is created with generated test credentials (written to <dir>/demo.env, mode 0600), and the dashboard,
+# which listens on the lab gateway's own loopback, is bridged to the host's 127.0.0.1:8490 through a Unix
+# socket. Everything is torn down as usual when <dir>/release appears.
+if [ -n "${DEMO_HOLD:-}" ] && [ "$failn" -eq 0 ]; then
+  out="$(mkuser demo admin)"
+  ( umask 077; { echo "DEMO_URL=http://127.0.0.1:8490"; echo "DEMO_USER=demo"
+    echo "DEMO_PASSWORD=$(sed -n 's/^password (shown once): //p' <<<"$out")"
+    echo "DEMO_TOTP=$(sed -n 's/^authenticator secret (shown once): //p' <<<"$out")"; } > "$DEMO_HOLD/demo.env" )
+  cat > "$S/bridge.py" <<'PY'
+import socket, sys, threading
+mode, a, b = sys.argv[1:4]
+def pipe(x, y):
+    try:
+        while (d := x.recv(65536)):
+            y.sendall(d)
+    except OSError:
+        pass
+    finally:
+        for s in (x, y):
+            try: s.shutdown(socket.SHUT_RDWR)
+            except OSError: pass
+if mode == "unix":          # inside the lab: Unix socket a -> TCP 127.0.0.1:b
+    srv = socket.socket(socket.AF_UNIX); srv.bind(a)
+    dial = lambda: socket.create_connection(("127.0.0.1", int(b)))
+else:                       # on the host: TCP 127.0.0.1:a -> Unix socket b
+    srv = socket.socket(); srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); srv.bind(("127.0.0.1", int(a)))
+    def dial():
+        c = socket.socket(socket.AF_UNIX); c.connect(b); return c
+srv.listen(64)
+while True:
+    c, _ = srv.accept(); u = dial()
+    threading.Thread(target=pipe, args=(c, u), daemon=True).start()
+    threading.Thread(target=pipe, args=(u, c), daemon=True).start()
+PY
+  ns gw python3 "$S/bridge.py" unix "$S/dash.sock" 8480 & bg+=($!)
+  sleep 1
+  python3 "$S/bridge.py" tcp 8490 "$S/dash.sock" & bg+=($!)
+  touch "$DEMO_HOLD/ready"
+  echo "demo: dashboard on http://127.0.0.1:8490 until $DEMO_HOLD/release exists"
+  while [ ! -e "$DEMO_HOLD/release" ]; do sleep 1; done
+fi
 [ "$failn" -eq 0 ]

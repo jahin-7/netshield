@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alerts, Findings, Sensor, type Alert, type Finding } from "../api/schemas";
 import { useIsAdmin } from "../auth";
 import { Badge, Card, Empty, ErrorBox, Gate, levelTone, Page, Table } from "../components/ui";
-import { fmtUnix, utcUnix } from "../format";
+import { fmtMs, utcMs } from "../format";
 import { useResource } from "../hooks";
 import { Link } from "../router";
 import { ProposeDialog } from "./Firewall";
@@ -114,8 +114,8 @@ export function Security() {
 function AlertRow({ a }: { a: Alert }) {
   return (
     <tr className={a.suppressed ? "dim" : ""}>
-      <td title={utcUnix(a.last_time)}>
-        {fmtUnix(a.last_time)}
+      <td title={utcMs(a.last_time)}>
+        {fmtMs(a.last_time)}
         {a.count > 1 && <div className="muted small">{a.count} times</div>}
       </td>
       <td>
@@ -143,8 +143,8 @@ function FindingCard({ f, admin, onPropose }: { f: Finding; admin: boolean; onPr
         <div>
           <Badge tone={levelTone(f.level)}>{f.level}</Badge> <strong>score {f.score}</strong> · <Badge tone={f.confidence === "corroborated" ? "warn" : "muted"}>{f.confidence}</Badge>
           <h3>{f.signature}</h3>
-          <p className="muted small" title={utcUnix(f.last_ts)}>
-            {f.device_name || f.device_ip || "unknown device"} · {fmtUnix(f.last_ts)} · attribution: {f.attribution} · alert {f.alert_id}
+          <p className="muted small" title={utcMs(f.last_ts)}>
+            {f.device_name || f.device_ip || "unknown device"} · {fmtMs(f.last_ts)} · attribution: {f.attribution} · alert {f.alert_id}
           </p>
         </div>
         {admin && f.device_ip && (
