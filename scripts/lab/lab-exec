@@ -13,5 +13,10 @@ lab_check_name "$ns"
 pid="$(cat "$LAB_PID_FILE")"
 kill -0 "$pid" 2>/dev/null || lab_die "lab holder is gone"
 
-[ -f "$LAB_STATE/libnosetgroups.so" ] && export LD_PRELOAD="$LAB_STATE/libnosetgroups.so"
+# The setgroups shim is for daemons that drop privileges. DNS clients never do, and
+# Ubuntu's AppArmor profiles for them refuse to load a library from the home directory.
+case "$(basename "$1")" in
+  dig|nslookup|host) ;;
+  *) [ -f "$LAB_STATE/libnosetgroups.so" ] && export LD_PRELOAD="$LAB_STATE/libnosetgroups.so" ;;
+esac
 exec nsenter -t "$pid" -U -n -m --preserve-credentials -- ip netns exec "$ns" "$@"
