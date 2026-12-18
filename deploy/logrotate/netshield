@@ -3,11 +3,12 @@
 # the disk is full. The ingest code notices a log that became smaller than its saved position and starts
 # again at the top, which is what copytruncate produces. Trade-off: lines written between the last ingest pass
 # and the truncation (a few seconds at most) are not ingested; the databases keep everything already read.
+# The scan log (scan/run/clamd.log) is not listed: the scan service is not part of the target and its directory is not
+# readable by the netshield account, which made logrotate itself fail on the host. Add it with its own owner once scan is deployed.
 # The zeek path is the zeek_dir in /etc/netshield/corr.json; change it here if yours differs.
 /var/lib/netshield/ids/logs/*.json
 /var/lib/netshield/dns/run/query.log
 /var/lib/netshield/zeek/*.log
-/var/lib/netshield/scan/run/clamd.log
 {
     su netshield netshield
     daily
