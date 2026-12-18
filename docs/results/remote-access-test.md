@@ -7,7 +7,7 @@ Nothing secret is in this file.
 |---|---|---|
 | Test push received on a phone | pass | Android phone (S10), through the self-hosted ntfy. First attempts returned 401: the ntfy token belonged to a user without write access and the token file held another token. Fixed on the host; the push then arrived. |
 | Phone reached the server over the tailnet | pass | The access log shows the phone's tailnet address reaching the dashboard. |
-| Dashboard sign-in from the phone over mobile data | **open** | The phone's first sign-in failed (typed password); not retried and not run on mobile data. |
+| Dashboard sign-in from the phone over mobile data | pass | 2026-12-18 17:12 UTC: Android phone signed in with password and authenticator code; the server's access log shows `login` and `remote-access` from a tailnet address (not the laptop). The owner reports the phone was on mobile data. The earlier failure was the password typed wrongly on the phone keyboard. |
 | Dashboard not reachable from a non-tailnet device | **open** | Not run. |
 | Public IP: nothing open on 443, 8443, 8480, 2586 | **open** | Not run. Funnel status shows nothing published to the internet. |
 | Unapproved or foreign tailnet device refused | **open** | Not run. Device approval is on. |
@@ -19,6 +19,11 @@ Nothing secret is in this file.
 | Report worker killed: no partial report | **inconclusive** | The worker finishes in about 0.2 s and the kill landed after. The lab test (80 random kills) covers it. |
 | Restore drill passed | pass | "restore test passed" from the real restore under the hardened unit. |
 | Backup run | pass | Encrypted restic backup completed; Overview shows Backups ok and Disk space ok. |
+
+## Not run (accepted for this phase)
+
+Power off 30 minutes, ISP down 5 minutes, a port scan of the public address from outside, and a foreign or unapproved tailnet device. Listening sockets were checked on the host instead: the dashboard and ntfy listen on loopback only, 443 and 8443 only on the Tailscale interface, nothing on the Wi-Fi address; Funnel is off and device approval is on. The report-worker kill is covered by the lab test (80 random kills) because the worker finishes in about 0.2 s.
+A second `S10+` entry (an old registration of the same phone) is listed in the tailnet; delete the offline one in the admin console.
 
 ## Found on the host
 
