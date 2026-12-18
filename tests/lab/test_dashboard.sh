@@ -68,7 +68,14 @@ both_reach() { reach lan2 10.99.100.1 && reach lan2 10.99.100.2; }
 nothing_enforced() { reach lan2 10.99.100.2 && ! has_table; }
 approve_quarantine() { [ "$(code admin req POST /api/v1/firewall/actions/2/approve '{"confirm":true}')" = 200 ] && ! reach lan2 10.99.100.1; }
 lift_quarantine() { [ "$(code admin req POST /api/v1/firewall/actions/2/lift '{"confirm":true,"reason":"done"}')" = 200 ] && reach lan2 10.99.100.1; }
-all_not_templated() { for p in reports notifications remote; do jqtest admin GET "/api/v1/$p" 'd["available"] is False' || return 1; done; }
+# Reports, notifications and remote access are real since phase 10.5. With nothing configured in the lab they
+# must say so instead of showing made-up content: no reports yet, notifications "not set up", and remote access either
+# the real Tailscale state or a stated reason.
+real_not_invented() {
+  jqtest admin GET /api/v1/reports 'd["reports"]==[] and len(d["kinds"])>=5 and d["timezone"]=="Asia/Dhaka"' &&
+  jqtest admin GET /api/v1/notifications 'd.get("code")=="not-configured"' &&
+  jqtest admin GET /api/v1/remote '(d["available"] and len(d["checks"])>0) or (not d["available"] and len(d.get("reason",""))>0)'
+}
 logout_works() { [ "$(code viewer req POST /api/v1/auth/logout '{}')" = 200 ] && [ "$(code viewer req GET /api/v1/auth/me)" = 401 ]; }
 status_counts() { body viewer req GET /api/v1/firewall | jq_ '[a["status"] for a in d["actions"]].count("lifted")==2 and [a["status"] for a in d["actions"]].count("rejected")==1'; }
 
@@ -144,7 +151,7 @@ done
 check "overview reports devices and live protection status" jqtest admin GET /api/v1/overview 'd["devices"]["total"]>=3 and len(d["protection"])>0'
 check "overview does not invent a clean bill of health for stopped services" jqtest admin GET /api/v1/overview 'all(p["state"] in ("ok","degraded","off","unknown") for p in d["protection"])'
 check "the real Suricata alert is listed with the device it was attributed to" jqtest viewer GET /api/v1/security/alerts 'len(d["alerts"])>=1 and d["alerts"][0]["device_ip"]=="10.99.1.12"'
-check "reports, notifications and remote access say they are not available" all_not_templated
+check "reports, notifications and remote access show real state, never invented content" real_not_invented
 check "the endpoint agent from the sample is pending and unapproved" jqtest admin GET /api/v1/endpoints 'd["agents"][0]["health"]=="pending-approval"'
 
 # --- permissions and request integrity ------------------------------------------------------------
