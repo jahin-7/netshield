@@ -74,6 +74,17 @@ func run(args []string, out *os.File) int {
 		return 2
 	}
 	be.StateDir, be.Gateway = *stateDir, *gw
+	// config-check only reads configuration. It must not create or open anything in the state directory:
+	// the upgrade script runs it as root, and a root-owned database file there would break the service.
+	if fs.Arg(0) == "config-check" {
+		cs := be.ConfigChecks()
+		printChecks(out, cs)
+		if api.Bad(cs) {
+			fmt.Fprintln(os.Stderr, "error: a configuration file is invalid; nothing was changed")
+			return 1
+		}
+		return 0
+	}
 	if err := os.MkdirAll(*stateDir, 0o700); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 1
@@ -115,12 +126,6 @@ func run(args []string, out *os.File) int {
 		err = be.RestoreTest(context.Background())
 		if err == nil {
 			fmt.Fprintln(out, "restore test passed")
-		}
-	case "config-check":
-		cs := be.ConfigChecks()
-		printChecks(out, cs)
-		if api.Bad(cs) {
-			err = errors.New("a configuration file is invalid; nothing was changed")
 		}
 	case "audit-verify":
 		var n int

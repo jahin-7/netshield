@@ -17,10 +17,10 @@ Each phase is done only when its acceptance gate passes. Gates are defined in th
 | 9 | Endpoint telemetry (Wazuh, hosted off this machine) | done with a real Wazuh 4.14.11 manager and agent in rootless podman; see docs/ENDPOINT.md |
 | 10 | Dashboard | done in the lab with the real stack (108 checks); no real-browser run yet; see docs/DASHBOARD.md |
 | 10.5 | Always-on server, remote access, reports, alerts | done on the host: reports, ntfy push to a phone, encrypted backup and restore drill, hardened systemd units, Tailscale Serve (tailnet only, Funnel off), reboot and phone sign-in over the tailnet tested; power-off, ISP-down and outside port-scan not run (see docs/results/remote-access-test.md) |
-| 11 | Hardening | not started |
+| 11 | Hardening | built and tested in the lab: review report, config-check, doctor, tamper-evident audit log, stale-feed and permission health, upgrade/rollback/uninstall, recovery guide, failure matrix. The privilege split of the API process is deferred to phase 12 (needs the real gateway). Host steps are the owner's; see docs/PHASE_11_OWNER_CHECKLIST.md |
 | 12 | Physical deployment (stages 2 and 3) | not started |
 | 13-18 | Multi-WAN, routing, Plexo, MPTCP, mesh, workspace | not started |
 
 ## Next step
 
-Phase 11 (hardening): plan it, get approval, then implement. Still open from earlier phases: the gateway-role units (`netshield-gateway.target`) are for phase 12; the second backup repository on the MacBook (set `copy_repo`); delete the stale duplicate phone in the Tailscale admin console; the power-off, ISP-down and outside port-scan rows of the remote-access test.
+Owner works through `docs/PHASE_11_OWNER_CHECKLIST.md` (upgrade on the host, run `doctor`, rotate the setup-chat secrets). Phase 11 is marked done after the upgrade and `doctor` pass on the host. Phase 12 (physical deployment) starts only when you ask. Open: the 10.5 power-off, ISP-down and port-scan rows; the second backup repository.
