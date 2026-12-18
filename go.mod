@@ -2,7 +2,7 @@ module github.com/jahin-7/netshield
 
 go 1.26.8
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/go-pdf/fpdf v0.9.0
