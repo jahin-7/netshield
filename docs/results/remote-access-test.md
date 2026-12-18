@@ -12,7 +12,7 @@ Nothing secret is in this file.
 | Public IP: nothing open on 443, 8443, 8480, 2586 | **open** | Not run. Funnel status shows nothing published to the internet. |
 | Unapproved or foreign tailnet device refused | **open** | Not run. Device approval is on. |
 | Remote access page: all checks ok | pass | Five checks ok: Tailscale running, Funnel off, published privately, key expiry disabled, restricted tag. |
-| Reboot: services and timers up, blocks restored | **open** | Not run. |
+| Reboot: services and timers up, blocks restored | pass (server role) | 2026-12-18: after `systemctl reboot -i`, uptime 2 min; API, Tailscale and ntfy active without logging in to anything; `systemctl --failed` empty; five timers scheduled; Serve restored (tailnet only), Funnel off; health ok. The response loop is a gateway-role unit and is not in this host's target, so "blocks restored" is not applicable here (phase 12). |
 | Power off 30 min: catch-up reports built | **open** | Not run. |
 | ISP down 5 min: local ok, gaps shown | **open** | Not run. |
 | Tailscale stopped: remote down, forwarding unaffected | pass | Page showed "Tailscale is running: bad"; local dashboard kept answering; Serve config came back after restart; Funnel stayed off. |
