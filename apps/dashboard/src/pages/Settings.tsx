@@ -28,7 +28,7 @@ export function SettingsPage() {
                   </>
                 )}
               </dl>
-              <p className="muted small">Interfaces, backups, retention and update status are managed in the always-on server phase (10.5) and are not shown until they exist.</p>
+              <p className="muted small">Backup status, disk space and configuration checks are on the Overview page. Upgrades and rollback run on the server with deploy/install/upgrade.sh.</p>
             </Card>
             <Card title="Sign-in policy">
               <dl className="kv">

@@ -37,6 +37,7 @@ Severity: **H** act before the phase is called done, **M** should be fixed in th
 | R10 | L | The gateway-role units had no configuration on the host. | host | fixed in 10.5: separate `netshield-gateway.target`, `ConditionPathExists` on each unit | done in 10.5: `netshield-gateway.target` and `ConditionPathExists` on each unit. |
 | R12 | M | A database created by a command run by hand gets the login umask, not the service's `UMask=0077`. On the host `dashboard.db`, created by `netshieldd user add` through `sudo -u netshield`, was mode 0644, so it held password hashes and TOTP secrets that any local user could read once the state directory was opened. The state directory (0700) kept it closed, and `doctor` did not look at database files. | the audit of the running host (`stat` of `/var/lib/netshield`) | every database opener goes through `internal/sqlitedb.Open`, which creates the file 0600 and removes group and other bits from an existing database and its journal; `doctor` reports any readable database (it skips directories it cannot read, such as the scanner's noexec store, which belongs to the operator's account by design) | **done**; tested with a 0022 umask and an existing 0644 file. The host database is tightened the next time the API starts after the upgrade. |
 | R13 | L | Two exported functions had no caller outside tests (`diag.CompareBloat`, `corr.DB.MetaByID`). | a reference sweep of every exported Go function; staticcheck covers unexported code; the dashboard is built with `noUnusedLocals` and `noUnusedParameters` | removed | **done** |
+| R14 | L | During an upgrade the one-minute notification timer could start the new binary while the old dashboard process was still running. On the host this raised one alert at 00:19 on 2026-12-19: the new database check ran before the restarted dashboard had tightened `dashboard.db` (a true finding, but a race). | the alert inbox and the journal of the 2026-12-19 upgrade | `upgrade.sh` and `rollback.sh` pause every active NetShield timer before files are replaced and start them again on every exit path (success, automatic rollback, failed install) | **done**; four install-sandbox checks, which fail without the change |
 
 ## Not verified in this review
 
@@ -47,7 +48,7 @@ Severity: **H** act before the phase is called done, **M** should be fixed in th
 
 ## Status after implementation
 
-R2 to R6, R11, R12 and R13 are implemented and tested; R1 is deferred to phase 12 with the reasons above; R7 is the owner's. Failure outcomes and the verification matrix are in `docs/HARDENING_TESTS.md`; recovery is in `docs/RECOVERY.md`.
+R2 to R6 and R11 to R14 are implemented and tested; R1 is deferred to phase 12 with the reasons above; R7 is the owner's. Failure outcomes and the verification matrix are in `docs/HARDENING_TESTS.md`; recovery is in `docs/RECOVERY.md`.
 
 ## Approved scope
 

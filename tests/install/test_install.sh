@@ -59,6 +59,8 @@ check "snapshot holds v1 binary" eq "$("$ROLLBACK_DIR"/*/bin/netshieldd --versio
 check "backup ran before the restart" bash -c "grep -n 'start netshield-backup' '$CALLS' | head -1 | cut -d: -f1 | { read b; r=\$(grep -n 'restart netshield-api' '$CALLS' | head -1 | cut -d: -f1); [ \"\$b\" -lt \"\$r\" ]; }"
 check "state and config untouched" eq "$(cat "$STATE_DIR/dashboard.db")$(cat "$ETC_DIR/notify.json")" 'secret{}'
 
+check "the timers are paused before the new files go in" bash -c "s=\$(grep -n '^stop netshield-old.timer' '$CALLS' | cut -d: -f1); d=\$(grep -n '^daemon-reload' '$CALLS' | head -1 | cut -d: -f1); [ -n \"\$s\" ] && [ \"\$s\" -lt \"\$d\" ]"
+check "the timers are started again after the restart" bash -c "r=\$(grep -n 'restart netshield-api' '$CALLS' | tail -1 | cut -d: -f1); s=\$(grep -n '^start .*netshield-old.timer' '$CALLS' | tail -1 | cut -d: -f1); [ -n \"\$s\" ] && [ \"\$s\" -gt \"\$r\" ]"
 check "a drop-in you installed yourself survives an upgrade" bash -c "[ -e '$UNIT_DIR/netshield-gw.service.d/20-mine.conf' ]"
 
 echo "== manual rollback after a good upgrade"
@@ -98,6 +100,7 @@ check "dashboard rolled back" eq "$(cat "$SHARE_DIR/dashboard/index.html")" v1
 check "unit rolled back" eq "$(cat "$UNIT_DIR/netshield-api.service")" v1
 check "the new drop-in directory is gone after the rollback" bash -c "[ ! -e '$UNIT_DIR/netshield-response.service.d' ]"
 check "the message says it rolled back" bash -c "echo '$out' | grep -q 'rolling back'"
+check "the timers run again after an automatic rollback" bash -c "tail -1 '$CALLS' | grep -q '^start .*netshield-old.timer'"
 
 echo "== the install fails part-way: rolled back, not left half-installed"
 new_sandbox
@@ -109,6 +112,7 @@ check "upgrade reports failure" bash -c "[ $rc -ne 0 ]"
 check "binary restored to v1" eq "$("$BIN_DIR/netshieldd" --version)" v1
 check "dashboard restored to v1" eq "$(cat "$SHARE_DIR/dashboard/index.html")" v1
 check "unit restored to v1" eq "$(cat "$UNIT_DIR/netshield-api.service")" v1
+check "the timers run again after a failed install" bash -c "grep -q '^start .*netshield-old.timer' '$CALLS'"
 
 echo "== uninstall"
 new_sandbox; "$UP" >/dev/null 2>&1

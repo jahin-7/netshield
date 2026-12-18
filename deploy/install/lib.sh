@@ -31,6 +31,26 @@ wait_healthy() {
   return 1
 }
 
+# pause_timers stops every active NetShield timer, so no scheduled job starts the new binary while the old
+# dashboard is still running or while files are half replaced; resume_timers starts them again. Callers
+# set "trap resume_timers EXIT" so the timers come back on every exit path, including a rollback.
+PAUSED_TIMERS=""
+pause_timers() {
+  local t
+  for t in $(unit_files | grep '\.timer$'); do
+    if "$SYSTEMCTL" is-active --quiet "$t"; then
+      "$SYSTEMCTL" stop "$t"
+      PAUSED_TIMERS="$PAUSED_TIMERS $t"
+    fi
+  done
+}
+resume_timers() {
+  [ -z "$PAUSED_TIMERS" ] && return 0
+  # shellcheck disable=SC2086 # a list of unit names
+  "$SYSTEMCTL" start $PAUSED_TIMERS || log "warning: could not restart the timers:$PAUSED_TIMERS"
+  PAUSED_TIMERS=""
+}
+
 restart_services() {
   "$SYSTEMCTL" daemon-reload
   "$SYSTEMCTL" restart netshield-api.service

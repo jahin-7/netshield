@@ -37,6 +37,10 @@ for d in "$UNIT_DIR"/netshield-*.service.d; do [ -d "$d" ] && cp -a "$d" "$SNAP/
 { "$BIN_DIR/netshieldd" --version 2>/dev/null || echo unknown; } > "$SNAP/version"
 log "   saved to $SNAP"
 
+log "   pausing the scheduled jobs until the new version is running"
+pause_timers
+trap resume_timers EXIT
+
 # From here on the machine is being changed: any error restores the saved version instead of leaving a
 # half-installed system.
 on_error() {
