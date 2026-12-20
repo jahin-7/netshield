@@ -12,7 +12,7 @@ It never blocks anything automatically: every action is approved by the owner, e
 
 ## Video
 
-[![Watch the NetShield video](https://img.youtube.com/vi/eJ85WQeHJQU/maxresdefault.jpg)](https://youtu.be/eJ85WQeHJQU)
+[![Watch the NetShield video](docs/images/video.jpg)](https://youtu.be/MdZnrhraJ10)
 
 In the video, the gateway pages of the dashboard are shown with sample data. The lab tests then run live and prove each gateway feature.
 

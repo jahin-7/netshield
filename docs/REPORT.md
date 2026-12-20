@@ -1,7 +1,7 @@
 # NetShield: Technical Report
 
 **GitHub:** https://github.com/jahin-7/netshield
-**Video (3:55):** https://youtu.be/eJ85WQeHJQU
+**Video (3:55):** https://youtu.be/MdZnrhraJ10
 
 ## 1. Introduction
 
