@@ -94,6 +94,47 @@ In the demo video, the gateway pages of the dashboard are shown with sample data
   - The Remote access page checks all of this live and lists every sign-in.
 - **Result.** The dashboard works from the owner's phone and is invisible from the internet. All five remote-access safety checks pass, and any change shows up on the page.
 
+### Challenge 6: A shared security setting that quietly undid three services
+
+- **Situation.** The restore drill, which proves the encrypted backups can be read back, started failing on the server. Two other services had also lost permissions they needed, without any error at start-up.
+- **Task.** Every NetShield service is hardened by one shared systemd drop-in: no capabilities, a system-call filter and a read-only system. Three services set their own exceptions in their unit files.
+- **Action.**
+  - I found that systemd applies drop-ins *after* the unit file, so the shared drop-in reset the capabilities, network access and system-call filter those three units had set.
+  - I moved every per-service exception into a later drop-in (`20-*.conf`), so it is applied last.
+  - I measured exactly which system calls `nft`, `ip` and `restic` need with `strace`, instead of guessing. For example, restic needs `fchownat` to restore files.
+  - I wrote a check that fails if any unit sets a directive the shared drop-in would override.
+- **Result.** The services run with the least privilege they need and no more. The restore drill passes, and the check runs in the gate, so the mistake cannot return.
+
+### Challenge 7: Security events lost when two writers met
+
+- **Situation.** While testing the Wazuh endpoint integration, some alerts never reached the database. Wazuh sends each alert once and does not retry.
+- **Task.** Several NetShield processes share SQLite databases. When one held the write lock, another one's write failed at once with "database is locked", and that event was lost.
+- **Action.**
+  - I made every database wait up to five seconds for the lock (`busy_timeout`) instead of failing, through the shared database package.
+  - I wrote a test that runs concurrent writers in separate processes and fails if any write is lost.
+  - I tested against a real Wazuh 4.14 manager and agent in the lab, not just sample files.
+- **Result.** No event is dropped under concurrent writes, and real Wazuh alerts are parsed and stored correctly.
+
+### Challenge 8: A detection rule that was wrong on real attacks
+
+- **Situation.** The correlation engine scores findings with rules such as "connected to an IP address without looking it up first". It looked right on my own lab traffic.
+- **Task.** Check the rules against real traffic I had not designed, without running anything malicious.
+- **Action.**
+  - I replayed public packet captures offline through Suricata (53,085 rules) and Zeek, then through the same ingestion and scoring code as live traffic.
+  - This showed that the direct-IP rule fired on every *inbound* attack. That was wrong, because an outside attacker connecting in never does a DNS lookup on our network.
+  - I limited the rule to connections the device started, made inbound alerts say so, and changed the large-upload rule to count bytes the device sent.
+- **Result.** Findings on inbound attacks are no longer inflated, and the evaluation is documented so the scores can be checked again later.
+
+### Challenge 9: A setup script that could take over the service's files
+
+- **Situation.** File uploads are scanned on a separate mount where nothing can run (`noexec`). The setup script for that mount changed the owner of the whole state directory to the operator.
+- **Task.** On the server, running that script again would take the state directory away from the `netshield` service account. The lab tests could also no longer reach the scan store.
+- **Action.**
+  - I moved the scan store to its own mount at `/var/lib/netshield-scan`, separate from the service's state directory.
+  - I rewrote the script so it never touches `/var/lib/netshield`. It cleans up the old mount and takes the store and owner as options.
+  - I updated the AppArmor rules for the ClamAV daemon to cover the new store.
+- **Result.** The service keeps sole ownership of its state, scanning still happens on a `noexec` mount, and the scan tests pass again.
+
 ## 3. Skills shown
 
 - **Systems programming in Go:** concurrent services with mutexes, timeouts and graceful shutdown.

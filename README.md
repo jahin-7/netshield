@@ -16,6 +16,37 @@ It never blocks anything automatically: every action is approved by the owner, e
 
 In the video, the gateway pages of the dashboard are shown with sample data. The lab tests then run live and prove each gateway feature.
 
+## Screenshots
+
+The gateway pages below are shown with sample data.
+
+**Overview.** Everything at a glance: devices online, recent alerts, scored findings, actions waiting for approval, and the health of every protection.
+
+![Overview](docs/images/overview.png)
+
+**Security.** Findings from the Suricata sensor, scored by the correlation engine. Every score explains itself: each point comes from a listed rule and the evidence behind it.
+
+![Security findings with an explained score](docs/images/security.png)
+
+<table>
+<tr>
+<td width="50%"><b>Devices</b><br>Every device on the network, with its group, bandwidth policy and risk score.<br><img src="docs/images/devices.png" alt="Devices"></td>
+<td width="50%"><b>Firewall</b><br>Nothing is blocked on its own: actions are proposed, approved, time-limited and audited. Protected hosts can never be blocked.<br><img src="docs/images/firewall.png" alt="Firewall"></td>
+</tr>
+<tr>
+<td><b>Bandwidth</b><br>Fair sharing with CAKE, group priorities and per-device caps.<br><img src="docs/images/bandwidth.png" alt="Bandwidth"></td>
+<td><b>DNS protection</b><br>Threat feeds with their freshness, and allow and deny rules per device.<br><img src="docs/images/dns.png" alt="DNS protection"></td>
+</tr>
+<tr>
+<td><b>File scanner</b><br>ClamAV and YARA, with quarantine and an explicit release or delete.<br><img src="docs/images/scanner.png" alt="File scanner"></td>
+<td><b>Endpoint agents</b><br>Wazuh agents, stored only after the device owner agrees.<br><img src="docs/images/endpoints.png" alt="Endpoint agents"></td>
+</tr>
+<tr>
+<td><b>Reports</b><br>Daily, weekly and monthly reports as PDF, CSV and JSON.<br><img src="docs/images/reports.png" alt="Reports"></td>
+<td><b>Tests</b><br>Upgrades roll back on their own when something fails, and a test suite proves it.<br><img src="docs/images/lab-tests.png" alt="Install and upgrade tests passing"></td>
+</tr>
+</table>
+
 ## Features
 
 | | |
